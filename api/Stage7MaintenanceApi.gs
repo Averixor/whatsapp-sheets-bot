@@ -365,37 +365,6 @@ function apiStage7LoginByIdentifierAndCallsign(
   );
 }
 
-function apiStage7ApplyProtections(options) {
-  _stage7AssertRole_("sysadmin", "apply spreadsheet protections");
-
-  const normalizedOptions = options || {};
-  const result =
-    typeof applySpreadsheetProtections_ === "function"
-      ? applySpreadsheetProtections_(normalizedOptions)
-      : {
-          dryRun: normalizedOptions.dryRun !== false,
-          protectedSheets: [],
-          plannedSheets: [],
-          warnings: ["applySpreadsheetProtections_ недоступна"],
-        };
-
-  const dryRun = result && result.dryRun === false ? false : true;
-
-  return _stage7BuildMaintenanceResponse_(
-    true,
-    dryRun
-      ? "План захисту листів побудовано"
-      : "Захист службових листів застосовано",
-    result,
-    "stage7ApplyProtections",
-    result.warnings || [],
-    {
-      affectedSheets: result.plannedSheets || result.protectedSheets || [],
-      dryRun: dryRun,
-    },
-  );
-}
-
 function apiStage7ClearCache() {
   _stage7AssertRole_("sysadmin", "clear cache");
   return Stage7UseCases_.runMaintenanceScenario({ type: "cleanupCaches" });
@@ -495,44 +464,11 @@ function apiStage7MaterializeMonthJournal(payload) {
  * GAS-editor alias remains apiSetupTemporaryPropertyRegister (excluded from client).
  */
 function apiStage7SetupTemporaryPropertyRegister() {
-  _stage7AssertRole_("admin", "setup temporary property register");
-
-  var result =
-    typeof TemporaryPropertyRegister_ === "object" &&
-    TemporaryPropertyRegister_ &&
-    typeof TemporaryPropertyRegister_.setup === "function"
-      ? TemporaryPropertyRegister_.setup({ migrateLegacy: true })
-      : {
-          success: false,
-          message: "TemporaryPropertyRegister_ недоступний",
-        };
-
-  var ok = !!(result && result.success !== false);
-  var migrated = Number(result && result.migratedRows) || 0;
-  var backup = String((result && result.backupSheet) || "").trim();
-  var message = ok
-    ? migrated > 0
-      ? "Облік майна налаштовано (перенесено рядків: " +
-        migrated +
-        (backup ? "; резерв: " + backup : "") +
-        ")"
-      : "Облік майна налаштовано"
-    : (result && result.message) || "Не вдалося налаштувати облік майна";
-
-  return _stage7BuildMaintenanceResponse_(
-    ok,
-    message,
-    result || {},
-    "stage7SetupTemporaryPropertyRegister",
-    ok ? [] : [message],
-    {
-      dryRun: false,
-      affectedSheets: ok
-        ? [result.sheet, result.catalogSheet, result.kitsSheet].filter(Boolean)
-        : [],
-      appliedChangesCount: ok ? 1 : 0,
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 /**
@@ -540,37 +476,11 @@ function apiStage7SetupTemporaryPropertyRegister() {
  * GAS-editor alias remains apiRefreshTemporaryPropertyRegister (excluded from client).
  */
 function apiStage7RefreshTemporaryPropertyRegister() {
-  _stage7AssertRole_("maintainer", "refresh temporary property register");
-
-  var result =
-    typeof TemporaryPropertyRegister_ === "object" &&
-    TemporaryPropertyRegister_ &&
-    typeof TemporaryPropertyRegister_.setup === "function"
-      ? TemporaryPropertyRegister_.setup({ migrateLegacy: false })
-      : {
-          success: false,
-          message: "TemporaryPropertyRegister_ недоступний",
-        };
-
-  var ok = !!(result && result.success !== false);
-  var message = ok
-    ? "Облік майна оновлено"
-    : (result && result.message) || "Не вдалося оновити облік майна";
-
-  return _stage7BuildMaintenanceResponse_(
-    ok,
-    message,
-    result || {},
-    "stage7RefreshTemporaryPropertyRegister",
-    ok ? [] : [message],
-    {
-      dryRun: false,
-      affectedSheets: ok
-        ? [result.sheet, result.catalogSheet, result.kitsSheet].filter(Boolean)
-        : [],
-      appliedChangesCount: ok ? 1 : 0,
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 /**
@@ -1336,134 +1246,23 @@ function apiStage7RegisterAccessWithTemporaryPassword(payload) {
   );
 }
 
-function apiStage7ReissueAccessTemporaryPassword(payload) {
-  _stage7AssertRole_("sysadmin", "reissue ACCESS temporary password");
-  const result =
-    typeof reissueAccessTemporaryPassword_ === "function"
-      ? reissueAccessTemporaryPassword_(payload || {})
-      : {
-          ok: false,
-          success: false,
-          code: "access.reissue.unavailable",
-          message: "reissueAccessTemporaryPassword_ недоступний",
-        };
-  const success = !!(
-    result &&
-    result.success &&
-    result.ok !== false &&
-    Number(result.matchedRowNumber || result.accessSheetRow || 0) > 0 &&
-    Number(result.rowsUpdated || 0) > 0
-  );
-  const message =
-    result && result.message
-      ? result.message
-      : success
-        ? "Тимчасовий пароль перевипущено"
-        : "Не вдалося перевипустити тимчасовий пароль";
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (ss) {
-      ss.toast(message, "WASB ACCESS", success ? 10 : 8);
-    }
-  } catch (_) {}
-  if (success) {
-    const rowNumber = result.matchedRowNumber || result.accessSheetRow || "";
-    console.log(
-      "[ACCESS] Service reissue completed for row " +
-        String(rowNumber) +
-        ", role=" +
-        String(result.role || result.matchedRole || ""),
-    );
-  }
+function apiStage7ReissueAccessTemporaryPassword() {
   return _stage7BuildMaintenanceResponse_(
-    success,
-    message,
-    result || {},
+    false,
+    "Перевипуск тимчасового пароля вимкнено (відкритий доступ)",
+    {
+      ok: false,
+      success: false,
+      code: "access.reissue.disabled_open_access",
+    },
     "stage7ReissueAccessTemporaryPassword",
-    success ? [] : [message],
-    { affectedSheets: [appGetCore("ACCESS_SHEET", "ACCESS")] },
+    ["access.reissue.disabled_open_access"],
+    { affectedSheets: [] },
   );
-}
-
-function _stage7RedactAccessReissueLogMetadata_(response) {
-  const result =
-    response && response.data && response.data.result
-      ? response.data.result
-      : response && typeof response === "object"
-        ? response
-        : {};
-  const rawColumns = Array.isArray(result.updatedColumns)
-    ? result.updatedColumns
-    : Array.isArray(result.changedColumns)
-      ? result.changedColumns
-      : [];
-  const changedColumns = [];
-  let redactedSensitiveColumns = 0;
-
-  rawColumns.forEach(function (column) {
-    const value = String(column || "").trim();
-    if (!value) return;
-    if (/password|token|hash|salt|plain/i.test(value)) {
-      redactedSensitiveColumns++;
-      return;
-    }
-    if (changedColumns.indexOf(value) === -1) changedColumns.push(value);
-  });
-  if (redactedSensitiveColumns) {
-    changedColumns.push("[redacted-sensitive-access-columns]");
-  }
-
-  return {
-    success: !!(response && response.success),
-    rowNumber: result.matchedRowNumber || result.accessSheetRow || "",
-    role: result.role || result.matchedRole || "",
-    changedColumns: changedColumns,
-  };
 }
 
 function apiStage7ReissueOwnerTemporaryPasswordManual() {
-  const props = PropertiesService.getScriptProperties();
-  const ownerEmail = String(props.getProperty("WASB_OWNER_EMAIL") || "").trim();
-  const ownerLogin = String(props.getProperty("WASB_OWNER_LOGIN") || "").trim();
-  const missing = [];
-  if (!ownerEmail) missing.push("WASB_OWNER_EMAIL");
-  if (!ownerLogin) missing.push("WASB_OWNER_LOGIN");
-
-  if (missing.length) {
-    const message =
-      "Для manual перевипуску owner temporary password задайте Script Properties: " +
-      missing.join(", ") +
-      ".";
-    return _stage7BuildMaintenanceResponse_(
-      false,
-      message,
-      {
-        ok: false,
-        success: false,
-        code: "access.reissue.owner_config_missing",
-        missingScriptProperties: missing,
-      },
-      "stage7ReissueOwnerTemporaryPasswordManual",
-      [message],
-      { affectedSheets: [appGetCore("ACCESS_SHEET", "ACCESS")] },
-    );
-  }
-
-  const result = apiStage7ReissueAccessTemporaryPassword({
-    email: ownerEmail,
-    login: ownerLogin,
-    expectedRole: "owner",
-  });
-  const metadata = _stage7RedactAccessReissueLogMetadata_(result);
-  console.log(
-    "[ACCESS] Owner temporary password manual reissue: " +
-      JSON.stringify(metadata),
-  );
-  Logger.log(
-    "[ACCESS] Owner temporary password manual reissue: " +
-      JSON.stringify(metadata),
-  );
-  return result;
+  return apiStage7ReissueAccessTemporaryPassword();
 }
 
 function _stage7ExternalMigrationPreviewDto_(report) {
@@ -1601,6 +1400,11 @@ function apiSetExternalStorageMode(payload) {
   _stage7AssertRole_("sysadmin", "set external storage mode");
   var opts = payload && typeof payload === "object" ? payload : {};
   try {
+    if (typeof setExternalStorageMode_ !== "function") {
+      throw new Error(
+        "Зовнішнє зберігання вимкнено. Видаліть Script Property WASB_EXTERNAL_STORAGE_MODE за потреби.",
+      );
+    }
     var report = setExternalStorageMode_(opts.mode, {
       confirmParity: opts.confirmParity === true,
     });

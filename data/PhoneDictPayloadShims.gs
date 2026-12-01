@@ -1,5 +1,5 @@
 /**
- * Stage7PhoneDictPayloadShims.gs
+ * PhoneDictPayloadShims.gs
  *
  * Compatibility shims for diagnostics and older callers.
  * Canonical data still lives in PHONES / DICT / repositories.
@@ -1011,9 +1011,6 @@ function buildPayloadForCell_(
   }
 
   var link = "";
-  if (phone) {
-    link = buildWhatsAppWebLink_(phone, safeMessage);
-  }
 
   return {
     timestamp: new Date(),

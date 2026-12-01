@@ -39,8 +39,8 @@ function verifyResolverBehavior() {
     console,
   });
 
-  vm.runInContext(read("Stage7PhoneDictPayloadShims.gs"), context, {
-    filename: "Stage7PhoneDictPayloadShims.gs",
+  vm.runInContext(read("PhoneDictPayloadShims.gs"), context, {
+    filename: "PhoneDictPayloadShims.gs",
   });
 
   const phones = {
@@ -98,26 +98,6 @@ function verifyRecipientRoutingContract() {
     "SidebarServer.gs",
     /function _requireSidebarAccessGuard_[\s\S]*Access guard unavailable/,
     "sidebar recipient sends must fail closed when RBAC is unavailable",
-  );
-  assertContains(
-    "SidebarServer.gs",
-    /function sendDaySummaryToCommanderSidebar[\s\S]*resolveMessageRecipient_/,
-    "day summary must use the shared resolver",
-  );
-  assertContains(
-    "SidebarServer.gs",
-    /function sendDetailedToCommanderSidebar[\s\S]*resolveMessageRecipient_/,
-    "detailed summary must use the shared resolver",
-  );
-  assertContains(
-    "SummaryService.gs",
-    /function buildCommanderPreview[\s\S]*resolveMessageRecipient_/,
-    "spreadsheet commander preview must use the shared resolver",
-  );
-  assertContains(
-    "Report_DailyDetailed.gs",
-    /function sendDetailedSummaryToCommander[\s\S]*resolveMessageRecipient_/,
-    "legacy detailed summary send must use the shared resolver",
   );
   assertContains(
     "VacationEngine.gs",

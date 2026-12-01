@@ -190,9 +190,9 @@
 
   @media (prefers-reduced-motion: reduce) {
 
-    *:not(.spinner):not(.wasb-spinner):not(.loading-spinner):not(.access-login-modal__spinner),
-    *:not(.spinner):not(.wasb-spinner):not(.loading-spinner):not(.access-login-modal__spinner)::before,
-    *:not(.spinner):not(.wasb-spinner):not(.loading-spinner):not(.access-login-modal__spinner)::after {
+    *:not(.spinner):not(.wasb-spinner):not(.loading-spinner),
+    *:not(.spinner):not(.wasb-spinner):not(.loading-spinner)::before,
+    *:not(.spinner):not(.wasb-spinner):not(.loading-spinner)::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -201,13 +201,8 @@
 
     .spinner,
     .wasb-spinner,
-    .loading-spinner,
-    .access-login-modal__spinner {
+    .loading-spinner {
       animation-duration: 0.85s !important;
       animation-iteration-count: infinite !important;
     }
-  }
-
-  #accessBannerText[style*="display: none"] {
-    display: none !important;
   }

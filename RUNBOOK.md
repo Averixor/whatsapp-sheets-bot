@@ -26,12 +26,7 @@ This runbook covers:
 Run these in order:
 
 1. `apiStage7BootstrapRuntimeAndAlertsSheets()` — `sheets/ServiceSheetsBootstrap.gs`
-2. `apiStage7BootstrapAccessSheet()` — `access/AccessControl.PublicApi.gs`
-3. fill `ACCESS`
-4. `apiStage7ApplyProtections({ dryRun: true })`
-5. fix any issues found by the dry run
-6. `apiStage7ApplyProtections({ dryRun: false })`
-7. `apiStage7QuickHealthCheck()`
+2. `apiStage7QuickHealthCheck()`
 
 Recommended final verification:
 
@@ -374,7 +369,7 @@ guest / login fail
 5. **`apiStage7MaterializeComputedData()`** після змін PERSONNEL / PHONES / Birthday / VACATIONS або коли потрібно оновити вік, дні до ДН, відпусткові колонки та **синхронізацію відпусток із місячним графіком** (автозаповнення порожніх клітинок; конфлікти — у панелі **Конфлікти з відпустками**).
 6. **`apiStage7ClearPhoneCache()`** після кожного production deploy (лише інвалідація кешу телефонів).
 7. `apiStage7QuickHealthCheck()` / `apiStage7HealthCheck()`.
-8. contract parity (`verify-access-api-governance` у CI).
+8. open-access mode: ACCESS governance verifies removed from CI.
 
 **Типовий маршрут:**
 
@@ -541,10 +536,6 @@ Local equivalent: **`npm run check`** (alias **`npm run ci`**).
 | `verify-usecase-facade.mjs`               | `Stage7UseCases_` contract vs snapshot                                                 |
 | `verify-snapshot-governance.mjs`          | Snapshot mutations require `contracts/SNAPSHOT_CHANGELOG.md`                           |
 | `verify-bridge-flags.mjs`                 | `USE_NEW_API_PATH` registry (`contracts/bridge-flags.registry.json`)                   |
-| `verify-access-api-governance.mjs`        | Access endpoints, role policies, client routes                                         |
-| `verify-access-policy-checks.mjs`         | Access policy check surface vs contract                                                |
-| `verify-access-autofill-hotfix.mjs`       | ACCESS row autofill hotfix contract                                                    |
-| `verify-access-temp-password-reissue.mjs` | Temporary password reissue flow                                                        |
 | `verify-oauth-scopes.mjs`                 | Manifest scopes vs allowlist (`drive.readonly` for inventory reconciliation)           |
 | `verify-deploy-target.mjs`                | Staging clasp JSON + `scriptId` vs `EXPECTED_STAGING_SCRIPT_ID` (`configure-staging`)  |
 | `verify-project-files-map.mjs`            | `docs/project-files-complete.txt` matches working tree                                 |
@@ -739,7 +730,6 @@ Run from the Apps Script editor when relevant after a deploy or config change:
 - `apiStage7GetAccessDescriptor()` — lightweight descriptor sanity
 - `apiStage7DebugAccess()` — access debug payload
 - `apiStage7ReissueOwnerTemporaryPasswordManual()` — owner-only temporary password reissue helper; requires Script Properties **`WASB_OWNER_EMAIL`** and **`WASB_OWNER_LOGIN`**; logs only redacted metadata (`success`, row number, role, non-sensitive changed-column summary)
-- `runAccessPolicyChecks()` — access policy assertions
 - `runSmokeTests()` — regression bundle (`smoke/SmokeTests.gs`, deployed with production)
 - `apiStage7MaterializeComputedData()` — перезбірка обчислюваних колонок (PERSONNEL helper, PHONES, Birthday, VACATIONS, Status панелі), auto-heal/validation `PERSONNEL.Status`, monthly callsign sync; sidebar: **Оновити обчислювані дані**
 - `apiStage7MaterializeMonthJournal({ monthSheet: "07" })` — refresh active/requested month’s slice in `JOURNAL` / `SUMMARY`; sidebar: **Оновити журнал місяця**

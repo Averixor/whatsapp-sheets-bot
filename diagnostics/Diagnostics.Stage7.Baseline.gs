@@ -229,7 +229,6 @@ function runStage4HealthCheck_(options) {
     "Stage7UseCases_",
     "WorkflowOrchestrator_",
     "Stage7AuditTrail_",
-    "Reconciliation_",
     "Stage7Triggers_",
     "Stage7Templates_",
   ].forEach(function (name) {
@@ -247,11 +246,9 @@ function runStage4HealthCheck_(options) {
 
   [
     "listMonths",
-    "getSendPanelData",
     "switchBotToMonth",
-    "generateSendPanelForDate",
-    "buildDaySummary",
-    "openPersonCard",
+    "createNextMonth",
+    "checkVacationsAndBirthdays",
     "runMaintenanceScenario",
   ].forEach(function (name) {
     const exists = !!(
@@ -341,46 +338,20 @@ function runStage4HealthCheck_(options) {
 
   if (!shallow && includeReconciliationPreview) {
     try {
-      const reconciliation = Reconciliation_.run({
-        mode: "report",
-        dryRun: true,
-        date: _todayStr_(),
-      });
-
-      const reconciliationIssues = Number(
-        (reconciliation &&
-          reconciliation.summary &&
-          reconciliation.summary.issues) ||
-          0,
-      );
-      const reconciliationCritical = Number(
-        (reconciliation && reconciliation.criticalCount) || 0,
-      );
-      const reconciliationMessage =
-        reconciliation.message ||
-        "Reconciliation preview: проблем " +
-          reconciliationIssues +
-          ", critical " +
-          reconciliationCritical;
-
       _stage7PushCheck_(
         checks,
         "Reconciliation preview",
-        reconciliationCritical > 0 ? "WARN" : "OK",
-        reconciliationMessage,
-        reconciliationCritical > 0
-          ? "Це warning по поточних даних таблиці, а не по архіву коду. Перевірте report та за потреби виконайте safe repair"
-          : "",
+        "WARN",
+        "Функцію вимкнено в мінімальному застосунку",
+        "feature_removed",
       );
-
-      warnings.push.apply(warnings, reconciliation.warnings || []);
     } catch (e) {
       _stage7PushCheck_(
         checks,
         "Reconciliation preview",
-        "FAIL",
+        "WARN",
         e && e.message ? e.message : String(e),
-        "Перевірте Reconciliation.gs",
+        "feature_removed",
       );
     }
   }

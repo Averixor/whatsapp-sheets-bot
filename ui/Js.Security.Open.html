@@ -1,0 +1,184 @@
+<script>
+  // Open access: no RBAC, no login. Menu and actions are always allowed.
+  (function () {
+    const OPEN_ACCESS = Object.freeze({
+      role: "owner",
+      enabled: true,
+      knownUser: true,
+      registered: true,
+      isAdmin: true,
+      isOperator: true,
+      isMaintainer: true,
+      source: "open",
+      personCallsign: "",
+      displayName: "",
+      reasonString: "",
+    });
+
+    if (typeof window.STATE !== "object" || !window.STATE) {
+      window.STATE = {};
+    }
+    STATE.access = Object.assign({}, OPEN_ACCESS);
+
+    function normalizeAccessForUi_(raw) {
+      return Object.assign({}, OPEN_ACCESS, raw && typeof raw === "object" ? raw : {}, {
+        role: "owner",
+        enabled: true,
+        knownUser: true,
+        registered: true,
+        isAdmin: true,
+        isOperator: true,
+        isMaintainer: true,
+      });
+    }
+
+    function hasRoleAtLeast_() {
+      return true;
+    }
+    function isAdminRole() {
+      return true;
+    }
+    function hasDaySummaryAccess_() {
+      return true;
+    }
+    function hasDetailedSummaryAccess_() {
+      return true;
+    }
+    function hasWorkingAccess_() {
+      return true;
+    }
+    function hasMaintainerAccess_() {
+      return true;
+    }
+    function getViewerOwnCallsign_() {
+      return "";
+    }
+    function canOpenPersonCardClient_(callsign) {
+      return !!String(callsign || "").trim();
+    }
+    async function reportAccessViolation_() {}
+    function hideEmptyRoleContainers_() {}
+    function updateRestrictedUi_() {
+      document.querySelectorAll("[data-role-min]").forEach(function (el) {
+        el.classList.remove("wasb-is-hidden");
+      });
+      const detailedBtn = document.getElementById("btnDetailedSummary");
+      if (detailedBtn) {
+        detailedBtn.classList.remove("is-disabled", "is-restricted");
+        detailedBtn.setAttribute("aria-disabled", "false");
+      }
+    }
+    function applyAccessPolicyUI() {
+      const banner = document.getElementById("accessBanner");
+      if (banner) banner.classList.add("wasb-is-hidden");
+      const loginBtn = document.getElementById("btnHeaderLogin");
+      if (loginBtn) loginBtn.classList.add("wasb-is-hidden");
+      STATE.access = normalizeAccessForUi_(STATE.access);
+      updateRestrictedUi_();
+    }
+    async function loadAccessDescriptor() {
+      STATE.access = normalizeAccessForUi_({});
+      applyAccessPolicyUI();
+      return { success: true, data: STATE.access };
+    }
+    function getActionRequiredRole_() {
+      return "";
+    }
+    async function assertActionAccess_() {
+      return true;
+    }
+    function assertAdminAction_() {
+      return true;
+    }
+    function openAccessLoginFlow() {
+      if (typeof showToast === "function") showToast("Вхід вимкнено");
+    }
+    function closeAccessLoginModal() {}
+    async function submitAccessLoginForm_() {}
+    async function submitLoginByAccessKeyForm_() {}
+    function renderAccessDebugResult_() {
+      return "<div class=\"result-item\"><div class=\"result-value\">Діагностику доступу вимкнено</div></div>";
+    }
+    function getAccessReasonMessage_() {
+      return "";
+    }
+    function buildAccessBannerMessage_() {
+      return "";
+    }
+    function getAccessReasonDisplay_() {
+      return "";
+    }
+    function getAccessSourceLabel_() {
+      return "Відкритий доступ";
+    }
+    function buildAccessDebugExplanation_() {
+      return "Контроль доступу вимкнено";
+    }
+    function buildAccessDebugAdvice_() {
+      return "";
+    }
+    function getAllowedActionsText_() {
+      return "Усі дії";
+    }
+    function getRotationModeLabel_() {
+      return "";
+    }
+    function buildAccessDebugReportText_() {
+      return "Контроль доступу вимкнено";
+    }
+    function buildAccessTechDetailsText_() {
+      return "";
+    }
+    function buildAccessCombinedReportText_() {
+      return "Контроль доступу вимкнено";
+    }
+    function ensureAccessDebugState_() {
+      return {};
+    }
+    function updateAccessDebugHashUi_() {}
+    function toggleAccessDebugHash() {}
+    function copyAccessDebugHash() {}
+    function copyAccessDebugTechDetails() {}
+    function copyAccessDebugFullReport() {}
+
+    window.normalizeAccessForUi_ = normalizeAccessForUi_;
+    window.isAdminRole = isAdminRole;
+    window.hasRoleAtLeast_ = hasRoleAtLeast_;
+    window.hasDaySummaryAccess_ = hasDaySummaryAccess_;
+    window.hasDetailedSummaryAccess_ = hasDetailedSummaryAccess_;
+    window.hasWorkingAccess_ = hasWorkingAccess_;
+    window.hasMaintainerAccess_ = hasMaintainerAccess_;
+    window.getViewerOwnCallsign_ = getViewerOwnCallsign_;
+    window.canOpenPersonCardClient_ = canOpenPersonCardClient_;
+    window.reportAccessViolation_ = reportAccessViolation_;
+    window.hideEmptyRoleContainers_ = hideEmptyRoleContainers_;
+    window.updateRestrictedUi_ = updateRestrictedUi_;
+    window.getAccessReasonMessage_ = getAccessReasonMessage_;
+    window.buildAccessBannerMessage_ = buildAccessBannerMessage_;
+    window.getAccessReasonDisplay_ = getAccessReasonDisplay_;
+    window.getAccessSourceLabel_ = getAccessSourceLabel_;
+    window.buildAccessDebugExplanation_ = buildAccessDebugExplanation_;
+    window.buildAccessDebugAdvice_ = buildAccessDebugAdvice_;
+    window.getAllowedActionsText_ = getAllowedActionsText_;
+    window.getRotationModeLabel_ = getRotationModeLabel_;
+    window.buildAccessDebugReportText_ = buildAccessDebugReportText_;
+    window.buildAccessTechDetailsText_ = buildAccessTechDetailsText_;
+    window.buildAccessCombinedReportText_ = buildAccessCombinedReportText_;
+    window.ensureAccessDebugState_ = ensureAccessDebugState_;
+    window.updateAccessDebugHashUi_ = updateAccessDebugHashUi_;
+    window.toggleAccessDebugHash = toggleAccessDebugHash;
+    window.copyAccessDebugHash = copyAccessDebugHash;
+    window.copyAccessDebugTechDetails = copyAccessDebugTechDetails;
+    window.copyAccessDebugFullReport = copyAccessDebugFullReport;
+    window.openAccessLoginFlow = openAccessLoginFlow;
+    window.closeAccessLoginModal = closeAccessLoginModal;
+    window.submitAccessLoginForm_ = submitAccessLoginForm_;
+    window.submitLoginByAccessKeyForm_ = submitLoginByAccessKeyForm_;
+    window.renderAccessDebugResult_ = renderAccessDebugResult_;
+    window.applyAccessPolicyUI = applyAccessPolicyUI;
+    window.loadAccessDescriptor = loadAccessDescriptor;
+    window.getActionRequiredRole_ = getActionRequiredRole_;
+    window.assertActionAccess_ = assertActionAccess_;
+    window.assertAdminAction_ = assertAdminAction_;
+  })();
+</script>

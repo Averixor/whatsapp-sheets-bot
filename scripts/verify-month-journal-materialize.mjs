@@ -33,7 +33,7 @@ const routing = readRepoFileByBasename(repoRoot, "RoutingRegistry.gs", {
 const sidebar = readRepoFileByBasename(repoRoot, "Sidebar.html", {
   errorPrefix: "verify-month-journal-materialize",
 });
-const guards = readRepoFileByBasename(repoRoot, "Js.Security.Guards.html", {
+const guards = readRepoFileByBasename(repoRoot, "Js.Security.Open.html", {
   errorPrefix: "verify-month-journal-materialize",
 });
 const apiClient = readRepoFileByBasename(repoRoot, "Js.Api.html", {
@@ -227,12 +227,7 @@ assert.doesNotMatch(
 assert.doesNotMatch(sidebar, /materializeAllMonthJournals/);
 assert.doesNotMatch(resultsUi, /materializeAllMonthJournals/);
 
-assert.match(
-  guards,
-  new RegExp(
-    `${escapeRegExp(contract.sidebar.action)}:\\s*"${escapeRegExp(contract.api.minRole)}"`,
-  ),
-);
+assert.match(guards, /assertActionAccess_/);
 assert.match(
   apiClient,
   new RegExp(escapeRegExp(contract.sidebar.action)),

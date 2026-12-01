@@ -350,7 +350,7 @@ function switchBotToMonth_(monthSheetName) {
   const ss = getWasbSpreadsheet_();
   const sh = ss.getSheetByName(monthSheetName);
   if (sh) sh.activate();
-  SpreadsheetApp.getUi().toast(`Бот активний: ${monthSheetName}`, ' WhatsApp-Sheets-Bot', 3);
+  SpreadsheetApp.getUi().toast(`Бот активний: ${monthSheetName}`, "WASB", 3);
 }
 
 function _resetMonthDateHeaderStyle_(sheet, dateRow, startCol, rangeWidth) {

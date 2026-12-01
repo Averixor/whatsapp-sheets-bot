@@ -126,7 +126,7 @@ function checkPreprodScriptPropertyDiagnostics_(errors) {
  */
 function checkAccessBootstrapDiagnostics_(errors) {
   const diagFile = 'Diagnostics.Stage7.Core.gs';
-  const accessFile = 'AccessControl.PublicApi.gs';
+  const accessFile = 'AccessControl.Open.gs';
   let diagText;
   let accessText;
 

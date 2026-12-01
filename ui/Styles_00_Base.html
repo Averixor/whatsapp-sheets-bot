@@ -1,8 +1,8 @@
 :root {
-    --whatsapp-green: #22c55e;
-    --whatsapp-dark: #065f46;
-    --whatsapp-teal: #0ea5e9;
-    --whatsapp-teal-dark: #0369a1;
+    --accent-green: #22c55e;
+    --accent-ink: #065f46;
+    --accent: #0ea5e9;
+    --accent-dark: #0369a1;
     --google-blue: #3b82f6;
     --google-gray: #64748b;
     --google-light-gray: #1e293b;
@@ -11,7 +11,7 @@
     --bg-secondary: #111827;
     --bg-card: rgba(17, 24, 39, 0.92);
     --bg-hover: rgba(30, 41, 59, 0.94);
-    --bg-selected: var(--whatsapp-teal);
+    --bg-selected: var(--accent);
     --bg-glass: rgba(17, 24, 39, 0.55);
     --bg-panel-muted: rgba(15, 23, 42, 0.55);
     --bg-input: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(17, 24, 39, 0.96) 100%);
@@ -202,7 +202,7 @@
     letter-spacing: -0.01em;
   }
 
-  .whatsapp-icon {
+  .header-icon {
     font-size: 1.3rem;
   }
 
@@ -415,7 +415,7 @@
   .menu-item:hover {
     transform: translateY(-3px);
     box-shadow: var(--shadow-md), var(--shadow-glow);
-    border-color: var(--whatsapp-teal);
+    border-color: var(--accent);
     background: var(--bg-hover);
   }
 
@@ -430,7 +430,7 @@
   }
 
   .menu-item.accent {
-    background: linear-gradient(135deg, var(--whatsapp-teal), var(--whatsapp-teal-dark));
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
     border: none;
     color: var(--text-on-accent);
     box-shadow: var(--shadow-md), var(--shadow-glow);
@@ -528,7 +528,7 @@
   }
 
   .btn-primary {
-    background: linear-gradient(135deg, var(--whatsapp-teal), var(--whatsapp-teal-dark));
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
     border-color: transparent;
     color: var(--text-on-accent);
     box-shadow: 0 3px 10px rgba(14, 165, 233, 0.3);
@@ -693,7 +693,7 @@
   .access-banner__title {
     font-size: 0.95rem;
     font-weight: 600;
-    color: var(--whatsapp-teal);
+    color: var(--accent);
     text-align: center;
   }
 
@@ -768,7 +768,7 @@
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
-    color: var(--whatsapp-green);
+    color: var(--accent-green);
     font-size: 1rem;
     font-weight: 500;
     line-height: 1.3;
@@ -798,7 +798,7 @@
     border: 1px solid var(--border-color);
     padding: var(--space-xs) var(--space-sm);
     border-radius: var(--radius-xl);
-    color: var(--whatsapp-teal);
+    color: var(--accent);
     font-weight: 500;
     font-size: 0.9rem;
     cursor: pointer;
@@ -818,7 +818,7 @@
 
   .result-header h2,
   .result-header .screen-title {
-    color: var(--whatsapp-green);
+    color: var(--accent-green);
     font-size: 1rem;
     font-weight: 500;
     margin: 0;
@@ -851,7 +851,7 @@
 
   .result-screen-title {
     margin: 4px 0 10px;
-    color: var(--whatsapp-green);
+    color: var(--accent-green);
     font-weight: 700;
     font-size: 0.92rem;
     line-height: 1.35;
@@ -889,7 +889,7 @@
 
   .result-label {
     font-weight: 500;
-    color: var(--whatsapp-teal);
+    color: var(--accent);
     margin-bottom: var(--space-xs);
     font-size: 0.9rem;
     display: flex;
@@ -919,7 +919,7 @@
 
   .result-link {
     display: inline-block;
-    background: linear-gradient(135deg, var(--whatsapp-teal), var(--whatsapp-teal-dark));
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
     color: var(--text-on-accent);
     padding: var(--space-xs) var(--space-sm);
     border-radius: var(--radius-xl);
@@ -1000,14 +1000,14 @@
 
   .mode-toggle-btn.active {
     color: var(--text-on-accent);
-    background: linear-gradient(135deg, var(--whatsapp-teal), var(--whatsapp-teal-dark));
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
     border-color: transparent;
     box-shadow: 0 8px 18px rgba(14, 165, 233, 0.35);
   }
 
   .mode-toggle-btn.active:hover {
     color: var(--text-on-accent);
-    background: linear-gradient(135deg, var(--whatsapp-teal), var(--whatsapp-teal-dark));
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
   }
 
   .health-mode-note {
@@ -1095,7 +1095,7 @@
 
   .month-switcher-select:focus {
     outline: none;
-    border-color: var(--whatsapp-teal);
+    border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
   }
 

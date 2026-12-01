@@ -10,7 +10,7 @@
   "allowedRegex": [
     {
       "pattern": "^ACCESS(-[a-z0-9-]+)?$",
-      "files": ["ui/Js.Security.Debug.html"]
+      "files": ["ui/Js.Security.Open.html"]
     },
     {
       "pattern": "^PERSONNEL_VACATION_WITHOUT_PLAN$",

@@ -320,10 +320,6 @@ function _veRandomTemplateOrFallback_(keys, data, fallbackText) {
   }
 }
 
-function _veWaLink_(phone, message) {
-  return buildWhatsAppWebLink_(phone, message);
-}
-
 function _veHasExplicitRecipient_(options) {
   var input = options && typeof options === "object" ? options : {};
   var override =
@@ -597,7 +593,7 @@ function runVacationEngine_(targetDate, options) {
             endDate: endStr,
             vacationWord: vacationWord,
             message: commanderMessage,
-            link: _veWaLink_(commanderPhone, commanderMessage),
+            link: "",
             recipientRole:
               (result.commanderRecipient && result.commanderRecipient.role) ||
               "",
@@ -623,7 +619,7 @@ function runVacationEngine_(targetDate, options) {
             endDate: endStr,
             vacationWord: vacationWord,
             message: soldierMessage,
-            link: _veWaLink_(soldierPhone, soldierMessage),
+            link: "",
             id: `soldier_soon3_${_veNormId_(fml)}_${startStr}`,
           });
         }
@@ -649,7 +645,7 @@ function runVacationEngine_(targetDate, options) {
             endDate: endStr,
             vacationWord: vacationWord,
             message: commanderMessage,
-            link: _veWaLink_(commanderPhone, commanderMessage),
+            link: "",
             recipientRole:
               (result.commanderRecipient && result.commanderRecipient.role) ||
               "",
@@ -675,7 +671,7 @@ function runVacationEngine_(targetDate, options) {
             endDate: endStr,
             vacationWord: vacationWord,
             message: soldierMessage,
-            link: _veWaLink_(soldierPhone, soldierMessage),
+            link: "",
             id: `soldier_tomorrow_${_veNormId_(fml)}_${startStr}`,
           });
         }
@@ -1042,7 +1038,7 @@ function runBirthdayEngine_(targetDate, options) {
           age: age,
           daysUntil: daysUntil,
           message: message,
-          link: _veWaLink_(commanderPhone, message),
+          link: "",
           recipientRole:
             (result.commanderRecipient &&
               result.commanderRecipient.role) ||
@@ -1064,7 +1060,7 @@ function runBirthdayEngine_(targetDate, options) {
           daysUntil: daysUntil,
           phone: phone,
           message: message,
-          link: phone ? _veWaLink_(phone, message) : "",
+          link: "",
           id: `birthday_person_${_veNormId_(item.fml)}`,
         });
       }
@@ -1135,7 +1131,7 @@ function getBirthdaysSidebar() {
   }
 }
 
-// ==================== BUILD WHATSAPP LINK FOR SIDEBAR ====================
+// ==================== BUILD BIRTHDAY MESSAGE FOR SIDEBAR ====================
 
 function buildBirthdayLink(phone, name) {
   try {
@@ -1156,7 +1152,8 @@ function buildBirthdayLink(phone, name) {
 
     return {
       success: true,
-      link: _veWaLink_(cleanedPhone, msg),
+      link: "",
+      message: msg,
     };
   } catch (e) {
     return {

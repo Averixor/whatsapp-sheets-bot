@@ -9,7 +9,7 @@
 function showSidebar() {
   const html = HtmlService.createTemplateFromFile(resolveHtmlTemplateName_("Sidebar"))
     .evaluate()
-    .setTitle("\u00A0\u00A0\u00A0WhatsApp-Sheets-Bot");
+    .setTitle("\u00A0\u00A0\u00A0WASB");
   SpreadsheetApp.getUi().showSidebar(html);
 }
 
@@ -114,7 +114,7 @@ function sendDaySummaryToCommanderSidebar(dateStr, summaryText, commanderRole) {
     const phone = recipient.phone;
 
     const safe = trimToEncoded_(summaryText, CONFIG.MAX_WA_TEXT);
-    const link = buildWhatsAppWebLink_(phone, safe);
+    const link = "";
 
     writeLogsBatch_([
       {
@@ -152,7 +152,7 @@ function sendDetailedToCommanderSidebar(dateStr, detailedText, commanderRole) {
     const phone = recipient.phone;
 
     const safe = trimToEncoded_(detailedText, CONFIG.MAX_WA_TEXT);
-    const link = buildWhatsAppWebLink_(phone, safe);
+    const link = "";
 
     writeLogsBatch_([
       {
@@ -194,7 +194,7 @@ function prepareMessageToRecipientSidebar(message, recipientOptions) {
 
     var recipient = resolveMessageRecipient_(recipientOptions || {});
     var safe = trimToEncoded_(message, CONFIG.MAX_WA_TEXT);
-    var link = buildWhatsAppWebLink_(recipient.phone, safe);
+    var link = "";
 
     return okResponse_(
       { link: link, recipient: recipient },

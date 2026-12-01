@@ -72,46 +72,18 @@
     return "";
   }
 
-  var WASB_BROWSER_SESSION_KEY_ = "wasb.access.browserSession";
-  var __wasbBrowserSessionToken__ = "";
-
-  function purgeLegacyWasbBrowserSessionStorage_() {
-    try {
-      localStorage.removeItem(WASB_BROWSER_SESSION_KEY_);
-    } catch (_) {}
-  }
-
-  purgeLegacyWasbBrowserSessionStorage_();
-
-  function saveWasbBrowserSession_(token) {
-    const value = String(token || "").trim();
-    if (!value) return;
-    __wasbBrowserSessionToken__ = value;
-  }
-
-  function readWasbBrowserSession_() {
-    return String(__wasbBrowserSessionToken__ || "").trim();
-  }
-
-  function clearWasbBrowserSession_() {
-    __wasbBrowserSessionToken__ = "";
-  }
-
-  function captureBrowserSessionFromResult_(result) {
-    if (!result) return;
-    const token =
-      result.browserSessionToken ||
-      (result.data && result.data.browserSessionToken) ||
-      "";
-    if (token) saveWasbBrowserSession_(token);
-  }
+  try {
+    localStorage.removeItem("wasb.access.browserSession");
+  } catch (_) {}
 
   window.formatLogArgsPreview_ = formatLogArgsPreview_;
   window.formatApiResultSummary_ = formatApiResultSummary_;
-  window.saveWasbBrowserSession_ = saveWasbBrowserSession_;
-  window.readWasbBrowserSession_ = readWasbBrowserSession_;
-  window.clearWasbBrowserSession_ = clearWasbBrowserSession_;
-  window.captureBrowserSessionFromResult_ = captureBrowserSessionFromResult_;
+  window.saveWasbBrowserSession_ = function () {};
+  window.readWasbBrowserSession_ = function () {
+    return "";
+  };
+  window.clearWasbBrowserSession_ = function () {};
+  window.captureBrowserSessionFromResult_ = function () {};
 
   function normalizeConsoleLogType_(type) {
     const value = String(type || "info").toLowerCase();
@@ -144,8 +116,7 @@
   }
 
   function isPersonnelModalOpen_() {
-    const modal = $id("personnelModal");
-    return !!(modal && modal.classList.contains("open") && !modal.hidden);
+    return false;
   }
 
   function syncConsoleOverlayState_() {
@@ -871,32 +842,17 @@
 
   function getActionName(action) {
     const names = {
-      generatePanel: "Створення панелі",
-      sendUnsent: "Панель відправки",
-      daySummary: "Зведення дня",
-      detailedDay: "Детальне зведення",
       createNextMonth: "Створення місяця",
       switchMonth: "Перемикання місяця",
       clearCache: "Очищення кешу",
       clearLog: "Очищення логів",
-      restartBot: "Перезапуск бота",
-      applyProtections: "Захист службових листів",
-      previewProtections: "Перегляд захисту листів",
-      bootstrapRuntime: "Створення службових листів",
-      bootstrapAccess: "Ініціалізація листа доступу",
-      runRegressionTests: "Регресійні тести",
+      materializeComputedData: "Оновлення обчислюваних даних",
+      materializeMonthJournal: "Оновлення журналу місяця",
       pendingRepairs: "Операції, що потребують виправлення",
       vacationReminder: "Нагадування про відпустки",
       vacations: "Відпустки",
       birthdayCheck: "Дні Народження",
-      debugAccess: "Перевірка доступу",
-      phoneDirectory: "Службові телефони",
-      carsRegister: "Автотехніка",
-      weaponsRegister: "Озброєння",
-      expenseRegister: "Витрата боєкомплекту",
-      aircraftSerials: "Борти",
-      inventoryReconciliation: "Звірка",
-      externalMigration: "Міграція зовнішніх таблиць",
+      healthCheck: "Перевірка системи",
     };
 
     return names[action] || action;
@@ -921,55 +877,6 @@
     try {
       if (!(await assertActionAccess_(action))) return;
       switch (action) {
-        case "generatePanel": {
-          primeWhatsAppSenderTab();
-          const result = await ActionDispatcher.run("generatePanel", () =>
-            Stage7Api.generatePanelForDate({ date: _todayStr_() }),
-          );
-          navigateTo("generatePanel", () => displayPanelResult(result));
-          break;
-        }
-
-        case "sendUnsent": {
-          let panelRows = Array.isArray(STATE.currentPanelData)
-            ? STATE.currentPanelData
-            : [];
-          if (!panelRows.length) {
-            try {
-              panelRows = await ensurePanelDataLoadedFromServer({
-                silent: false,
-                preserveNonEmpty: false,
-                retries: 2,
-                retryDelayMs: 450,
-                reason: "sendUnsent.open",
-              });
-            } catch (error) {
-              logToConsole(
-                `✕ Не вдалося оновити панель надсилання: ${normalizeError(error)}`,
-                "error",
-              );
-              navigateTo("sendPanel", () => showSendPanel());
-              return;
-            }
-          }
-          if (!Array.isArray(panelRows) || panelRows.length === 0) {
-            logToConsole(
-              "⚠ Панель надсилання порожня навіть після оновлення",
-              "warning",
-            );
-          }
-          navigateTo("sendPanel", () => showSendPanel());
-          break;
-        }
-
-        case "daySummary":
-          navigateTo("daySummary", () => showCalendar(action));
-          break;
-
-        case "detailedDay":
-          navigateTo("detailedDay", () => showCalendar(action));
-          break;
-
         case "createNextMonth": {
           const result = await ActionDispatcher.run("createNextMonth", () =>
             Stage7Api.createNextMonth({ switchToNewMonth: true }),
@@ -996,36 +903,6 @@
 
         case "vacations":
           navigateTo("vacations", () => showVacationsModule());
-          break;
-
-        case "phoneDirectory":
-          navigateTo("phoneDirectory", () => showPhoneDirectory());
-          break;
-
-        case "carsRegister":
-          navigateTo("carsRegister", () => showCarsRegister());
-          break;
-
-        case "weaponsRegister":
-          navigateTo("weaponsRegister", () => showWeaponsRegister());
-          break;
-
-        case "expenseRegister":
-          navigateTo("expenseRegister", () => showExpenseRegister());
-          break;
-
-        case "aircraftSerials":
-          navigateTo("aircraftSerials", () => showAircraftSerials());
-          break;
-
-        case "inventoryReconciliation":
-          navigateTo("inventoryReconciliation", () =>
-            showInventoryReconciliation(),
-          );
-          break;
-
-        case "externalMigration":
-          navigateTo("externalMigration", () => showExternalMigration());
           break;
 
         case "vacationReminder": {
@@ -1084,52 +961,6 @@
           navigateTo("switchMonth", () => showMonthSwitcher());
           break;
 
-        case "debugAccess": {
-          navigateTo("debugAccess", () => {
-            showStandardResult("Перевірка доступу");
-            setHtml(
-              "resultContent",
-              `
-            <div class="result-item">
-              <div class="result-value">Перевіряю доступ...</div>
-            </div>
-          `,
-            );
-          });
-
-          const result = await ActionDispatcher.run(
-            "debugAccess",
-            () => MaintenanceApi.debugAccess(),
-            { successMessage: "" },
-          );
-          if (!result?.success) {
-            displayInResult("error", {
-              error: result?.error || "Невідома помилка",
-            });
-            break;
-          }
-
-          const data = result.data || {};
-          logToConsole(
-            "🔐 Access debug: role=" +
-              String(data.role || "guest") +
-              ", registered=" +
-              String(!!data.registered) +
-              ", source=" +
-              String(data.source || "default") +
-              ", key=" +
-              String(
-                (data.identity && data.identity.currentKeyHashMasked) ||
-                  data.currentKeyHashMasked ||
-                  "∅",
-              ),
-            data.registered ? "info" : "warning",
-          );
-
-          setHtml("resultContent", renderAccessDebugResult_(data));
-          break;
-        }
-
         case "clearCache": {
           const result = await ActionDispatcher.run("clearCache", () =>
             MaintenanceApi.clearCache(),
@@ -1151,10 +982,6 @@
           navigateTo("pendingRepairs", () => showPendingRepairs());
           break;
 
-        case "restartBot":
-          await restartBot();
-          break;
-
         case "clearLog": {
           const result = await ActionDispatcher.run(
             "clearLog",
@@ -1170,26 +997,6 @@
           );
           break;
         }
-
-        case "applyProtections":
-          await applyProtections();
-          break;
-
-        case "previewProtections":
-          await previewProtections();
-          break;
-
-        case "bootstrapRuntime":
-          await bootstrapRuntimeSheets();
-          break;
-
-        case "bootstrapAccess":
-          await bootstrapAccessSheet();
-          break;
-
-        case "runRegressionTests":
-          await runRegressionTests();
-          break;
 
         default:
           logToConsole(`⚠ Невідома дія: ${action}`, "warning");

@@ -195,6 +195,6 @@
 | Меню таблиці | `WASB` → `Відкрити панель` — ок | Без технічних підменю |
 | Зведення дня | Підписи без `_` (див. `AGENTS.md`) | Тримати |
 
-**Файли з користувацьким текстом (пріоритет рев’ю):** `ui/Sidebar.html`, `ui/JavaScript.html`, `ui/Js.*.html`, `ui/Styles*.html`, `core/Code.gs` (меню/alert), `reports/Summaries.gs`, `sendpanel/SendPanel.gs`, health renderers у `diagnostics/`.
+**Файли з користувацьким текстом (пріоритет рев’ю):** `ui/Sidebar.html`, `ui/JavaScript.html`, `ui/Js.*.html`, `ui/Styles*.html`, `core/Code.gs` (меню/alert), health renderers у `diagnostics/`.
 
 **Не чіпати без окремого ADR:** глобальне перейменування `CONFIG.*_SHEET`, `SheetSchemas_` keys, посилання в формулах на вкладках `01`…`12`.

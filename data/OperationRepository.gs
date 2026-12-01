@@ -827,25 +827,16 @@ const OperationRepository_ = (function() {
     var result;
     switch (rawScenario) {
       case 'markPanelRowsAsSent':
-        result = Stage7UseCases_.markPanelRowsAsSent(payload.rowNumbers || [], replayPayload);
-        break;
       case 'markPanelRowsAsUnsent':
-        result = Stage7UseCases_.markPanelRowsAsUnsent(payload.rowNumbers || [], replayPayload);
-        break;
       case 'sendPendingRows':
-        result = Stage7UseCases_.sendPendingRows(replayPayload);
-        break;
+      case 'runReconciliation':
+      case 'generateSendPanelForDate':
+      case 'generateSendPanelForRange':
+        throw new Error(
+          'Repair для сценарію "' + rawScenario + '" вимкнено (feature_removed)',
+        );
       case 'createNextMonth':
         result = Stage7UseCases_.createNextMonth(replayPayload);
-        break;
-      case 'runReconciliation':
-        result = Stage7UseCases_.runReconciliation(replayPayload);
-        break;
-      case 'generateSendPanelForDate':
-        result = Stage7UseCases_.generateSendPanelForDate(replayPayload);
-        break;
-      case 'generateSendPanelForRange':
-        result = Stage7UseCases_.generateSendPanelForRange(replayPayload);
         break;
       case 'runMaintenanceScenario':
         result = Stage7UseCases_.runMaintenanceScenario(replayPayload);

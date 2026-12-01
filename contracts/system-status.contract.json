@@ -4,8 +4,6 @@
     "key_data",
     "current_month_journal",
     "vacation_conflicts",
-    "inventory_reconciliation",
-    "temporary_property",
     "managed_triggers",
     "launch_settings",
     "access_data_quality"
@@ -17,16 +15,14 @@
     "materialize_current_month_journal",
     "clear_phone_cache",
     "run_diagnostics",
-    "check_vacation_conflicts",
-    "open_inventory_reconciliation"
+    "check_vacation_conflicts"
   ],
   "actionPolicy": {
     "materialize_computed_data": { "minimumRole": "maintainer", "requiresConfirmation": true },
     "materialize_current_month_journal": { "minimumRole": "maintainer", "requiresConfirmation": true },
     "clear_phone_cache": { "minimumRole": "sysadmin", "requiresConfirmation": true },
     "run_diagnostics": { "minimumRole": "maintainer", "requiresConfirmation": false },
-    "check_vacation_conflicts": { "minimumRole": "maintainer", "requiresConfirmation": false },
-    "open_inventory_reconciliation": { "minimumRole": "maintainer", "requiresConfirmation": false }
+    "check_vacation_conflicts": { "minimumRole": "maintainer", "requiresConfirmation": false }
   },
   "presentationAllowlist": {
     "snapshot": ["generatedAt", "overall", "summary", "sections", "actions"],

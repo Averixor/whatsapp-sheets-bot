@@ -1,8 +1,8 @@
 # WASB — повний список файлів репозиторію
 # Порядок: дерево каталогів (depth-first, алфавіт у кожній папці)
 # Виключено: .git/, node_modules/, локальні .clasp*.json (крім *.example.json)
-# Файлів: 334
-# Оновлено: 2026-10-30T22:53:16Z
+# Файлів: 235
+# Оновлено: 2026-11-25T15:37:34Z
 
 .
   .clasp.example.json
@@ -23,7 +23,6 @@
   README.md
   RUNBOOK.md
   SECURITY.md
-  WASB_RELEASE_AUDIT.md
 
 .agents/skills/whatsapp-sheets-bot/
   SKILL.md
@@ -50,9 +49,6 @@
   explorer.toml
   reviewer.toml
 
-.cursor/plans/
-  push_birthday_pr_67b7a2de.plan.md
-
 .cursor/rules/
   monthly-callsign-sync.mdc
   personnel-data-keys.mdc
@@ -70,21 +66,11 @@
   tasks.json
 
 access/
-  AccessAutoFillPolicy.gs
-  AccessControl.AuthResolver.gs
-  AccessControl.Core.gs
-  AccessControl.Lockout.gs
-  AccessControl.Mutations.gs
-  AccessControl.PublicApi.gs
-  AccessControl.SheetRepository.gs
-  AccessControl.TempPasswordReissue.gs
+  AccessControl.Open.gs
   AccessEnforcement.gs
-  AccessPolicyChecks.gs
-  AccessSheetRowAutoFillHotfix.gs
   AccessSheetTriggers.gs
 
 api/
-  SpreadsheetActionsApi.gs
   Stage7MaintenanceApi.gs
   Stage7ServerApi.gs
 
@@ -96,13 +82,11 @@ contracts/
   client-layers.contract.json
   envelope-migration.contract.json
   envelope.contract.json
-  external-spreadsheets.contract.json
   facade.contract.json
   manual-format-rules.contract.json
   month-journal.contract.json
   oauth-scopes.contract.json
   personnel-status.contract.json
-  reference-repositories.contract.json
   reference-workbook-layout.contract.json
   SNAPSHOT_CHANGELOG.md
   system-status-fingerprints.contract.json
@@ -114,7 +98,6 @@ core/
   Code.gs
   DateUtils.gs
   DeprecatedRegistry.gs
-  FunctionBindingAudit.gs
   LockHelpers.gs
   Log.gs
   OperationSafety.gs
@@ -132,10 +115,10 @@ core/
 data/
   DataAccess.gs
   DictionaryRepository.gs
-  DictMaterialize.gs
   ExternalSpreadsheets.gs
   LogsRepository.gs
   OperationRepository.gs
+  PhoneDictPayloadShims.gs
 
 diagnostics/
   Diagnostics.BasicChecks.gs
@@ -150,32 +133,12 @@ diagnostics/
   SystemStatus.Runtime.gs
 
 docs/
-  branch-archive.md
-  codeql-coverage.md
-  daily-summary-architecture.md
-  developer-guide.md
   format-rules-governance.md
-  INTEGRATION_GUIDE.md
-  inventory-reconciliation.md
   module-map.md
   project-files-complete.txt
   README.md
-  temporary-property-register.md
   user-facing-copy.md
   vacation-planner.md
-
-docs/adr/
-  001-structural-changes.md
-  002-domain-folder-map.md
-  003-working-domain-layout.md
-  README.md
-
-docs/refactor/
-  p2-candidates.md
-
-inventory/
-  InventoryReconciliation.gs
-  TemporaryPropertyRegister.gs
 
 maintenance/
   ConditionalFormatAdoptedRules.gs
@@ -183,40 +146,22 @@ maintenance/
   ConditionalFormatRegistry.gs
   JobRuntime.gs
   JobRuntimeRepository.gs
-  LifecycleRetention.gs
-  TemplateRegistry.gs
-  TemplateResolver.gs
   Templates.gs
 
 operations/
-  Actions.gs
-  ExternalSpreadsheetMigration.gs
   LeaveBirthdayReminderMail.gs
   MaterializeComputedData.gs
-  ProjectRequests.gs
-  Reconciliation.gs
   Triggers.gs
 
 personnel/
-  AlertsRepository.gs
-  PersonCards.gs
   PersonnelMaterialize.gs
   PersonnelRepository.gs
   PersonsRepository.gs
 
-reference-workbooks/
-  README.md
-
 reports/
   MonthJournalMaterialize.gs
-  MonthlyReport.gs
-  Report_DailyDetailed.gs
-  Report_DailySimple.gs
   Report_SummaryData.gs
-  Summaries.gs
   SummaryDictSumShim.gs
-  SummaryRepository.gs
-  SummaryService.gs
 
 scripts/
   allowed-russian-strings.json
@@ -224,9 +169,6 @@ scripts/
   audit-client-xss.mjs
   audit-envelope-compat.mjs
   audit-function-graph.mjs
-  bootstrap-access-baseline.mjs
-  bootstrap-facade-snapshot.mjs
-  build-stage7-test-runner-core.mjs
   ci-gas-sanity.mjs
   npm-script-shell.mjs
   ops-gas.mjs
@@ -237,13 +179,7 @@ scripts/
   run-ci.mjs
   run-with-clean-env.mjs
   setup-clasp.mjs
-  split-stage7-test-runner.mjs
   update-project-files-map.mjs
-  verify-access-api-governance.mjs
-  verify-access-autofill-hotfix.mjs
-  verify-access-key-rebind.mjs
-  verify-access-policy-checks.mjs
-  verify-access-temp-password-reissue.mjs
   verify-age-birthday-countdown.mjs
   verify-bridge-flags.mjs
   verify-clasp-push-patterns.mjs
@@ -251,10 +187,8 @@ scripts/
   verify-client-includes.mjs
   verify-client-js.mjs
   verify-deploy-target.mjs
-  verify-external-spreadsheets.mjs
   verify-format-rules-governance.mjs
   verify-html-label-for.mjs
-  verify-inventory-reconciliation.mjs
   verify-jsconfig.mjs
   verify-materialize-computed-data.mjs
   verify-month-journal-materialize.mjs
@@ -265,15 +199,12 @@ scripts/
   verify-personnel-status-contract.mjs
   verify-project-files-map.mjs
   verify-recipient-contract.mjs
-  verify-reference-repositories.mjs
   verify-reference-workbook-layout.mjs
-  verify-send-panel-bounds.mjs
   verify-sheets-cell-char-limit.mjs
   verify-snapshot-governance.mjs
   verify-stage7-test-discovery.mjs
   verify-system-status-fingerprints.mjs
   verify-system-status-foundation.mjs
-  verify-temporary-property-register.mjs
   verify-usecase-facade.mjs
   verify-user-facing-copy.mjs
   verify-vacation-monthly-sync.mjs
@@ -291,28 +222,15 @@ scripts/snapshots/
   stage7-usecases-facade.json
 
 security/
-  AuditTrail.gs
   SecurityRedaction.gs
-
-sendpanel/
-  SelectionActionService.gs
-  SendPanel.gs
-  SendPanelConstants.gs
-  SendPanelFastPaths.gs
-  SendPanelRepository.gs
-  SendPanelService.gs
-  Stage7PhoneDictPayloadShims.gs
-  UseCases.SendPanel.gs
 
 sheets/
   MonthlyCallsignSync.gs
   MonthSheets.gs
   ServiceSheetsBootstrap.gs
-  SheetHeadersEnglishMigration.gs
   SheetSchemas.gs
   SheetStandards.gs
   SheetValidationCompat.gs
-  SpreadsheetProtection.gs
   SystemSheetsSelfHeal.gs
   Validation.gs
 
@@ -321,20 +239,13 @@ smoke/
   SmokeTests.Helpers.gs
 
 tests/
-  AccessE2ETests.gs
-  DebugManualTests.gs
-  Diagnostics.Debug.gs
-  DomainTests.gs
-  Stage7TestRunner.Access.gs
   Stage7TestRunner.Api.gs
   Stage7TestRunner.gs
   Stage7TestRunner.Helpers.gs
   Stage7TestRunner.Maintenance.gs
   Stage7TestRunner.Registry.gs
   Stage7TestRunner.Reporting.gs
-  Stage7TestRunner.SendPanel.gs
   Stage7TestRunner.Sheet.gs
-  Stage7TestRunner.Summaries.gs
   Stage7TestRunner.Ui.gs
   SystemStatusFingerprintTests.gs
   SystemStatusFoundationTests.gs
@@ -346,24 +257,11 @@ ui/
   Js.Core.html
   Js.Diagnostics.html
   Js.Events.html
-  Js.ExternalMigration.html
   Js.Helpers.html
-  Js.InventoryReconciliation.html
   Js.Modals.html
-  Js.Render.Calendar.html
   Js.Render.Panel.html
   Js.Render.Results.html
-  Js.Security.Access.html
-  Js.Security.Boot.html
-  Js.Security.Debug.html
-  Js.Security.DebugView.html
-  Js.Security.Exports.html
-  Js.Security.Forms.html
-  Js.Security.Guards.html
-  Js.Security.html
-  Js.Security.Login.html
-  Js.Security.Policy.html
-  Js.Security.Util.html
+  Js.Security.Open.html
   Js.State.html
   Js.Vacations.Actions.html
   Js.Vacations.Constants.html
@@ -373,24 +271,17 @@ ui/
   Js.Vacations.Render.Main.html
   Js.Vacations.Render.Problems.html
   Js.VacationSync.html
-  PersonCalendar.html
   Sidebar.html
   Styles_00_Base.html
   Styles_30_Personnel.html
-  Styles_35_InventoryReconciliation.html
   Styles_40_SystemPanels.html
   Styles_50_Modals.html
   Styles_60_Health.html
   Styles_99_Responsive.html
   Styles.html
-  VacationSidebar.html
 
 ui-server/
-  DialogPresenter.gs
-  Dialogs.gs
-  DialogTemplates.gs
   HtmlUtils.gs
-  PreviewLinkService.gs
   SidebarServer.gs
 
 usecases/
@@ -398,8 +289,6 @@ usecases/
   UseCases.gs
   UseCases.Maintenance.gs
   UseCases.MonthOps.gs
-  UseCases.PanelHelpers.gs
-  UseCases.Summaries.gs
 
 vacations/
   Vacation_Suggestions.gs

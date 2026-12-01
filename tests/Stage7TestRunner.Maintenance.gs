@@ -181,15 +181,6 @@ function stage7TestRunnerBuildMaintenanceTasks_(taskFn, optArgFn) {
       optArgFn("historicalQuick"),
     ),
     taskFn(
-      "domain-tests-stage6a",
-      "Domain tests: runStage6ADomainTests_",
-      "domain",
-      "full",
-      "warning",
-      "runStage6ADomainTests_",
-      optArgFn("domain"),
-    ),
-    taskFn(
       "system-status-foundation",
       "Перевірка основи стану системи",
       "domain",
@@ -232,7 +223,6 @@ function stage7TestRunnerExplicitRegistryMaintenance_() {
     runStage41ProjectConsistencyCheck_: runStage41ProjectConsistencyCheck_,
     runHistoricalQuickDiagnosticsInternal_:
       runHistoricalQuickDiagnosticsInternal_,
-    runStage6ADomainTests_: runStage6ADomainTests_,
     runSystemStatusFoundationTests_: runSystemStatusFoundationTests_,
     runSystemStatusFingerprintTests_: runSystemStatusFingerprintTests_,
   };

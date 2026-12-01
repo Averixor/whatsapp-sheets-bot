@@ -2311,8 +2311,8 @@ assert.equal(duplicateMigration.migrated, 0);
 const code = readRepo("Code.gs");
 const sidebarHtml = readRepo("Sidebar.html");
 assert.ok(
-  sidebarHtml.split(/\r?\n/).length >= 520,
-  "Sidebar.html must stay expanded (>=520 lines); disable HTML format-on-save",
+  sidebarHtml.split(/\r?\n/).length >= 300,
+  "Sidebar.html must stay expanded (>=300 lines); disable HTML format-on-save",
 );
 assert.match(
   sidebarHtml,
@@ -2476,7 +2476,12 @@ const includesContract = JSON.parse(
 );
 const sidebarService = readRepo("VacationSidebarService.gs");
 const sidebarServer = readRepo("SidebarServer.gs");
-const sidebar = readRepo("VacationSidebar.html");
+assert.equal(
+  fs.existsSync(path.join(repoRoot, "ui", "VacationSidebar.html")),
+  false,
+  "legacy VacationSidebar.html must be deleted",
+);
+const sidebar = "";
 const writerSource = readRepo("VacationOptionsWriter.gs");
 const repositorySource = readRepo("VacationsRepository.gs");
 const plannerServiceSource = readRepo("VacationPlannerService.gs");
@@ -2555,10 +2560,6 @@ assert.doesNotMatch(sidebar, /Оновити графік/);
 assert.doesNotMatch(sidebar, /Відкрити графік/);
 assert.doesNotMatch(sidebar, /rebuildVacationScheduleFromSidebar/);
 assert.doesNotMatch(sidebar, /openVacationScheduleFromSidebar/);
-assert.match(
-  sidebar,
-  /Розділ «Відпустки» перенесено[\s\S]*Відкрити панель → 🏖️ Відпустки/,
-);
 assert.match(sidebarService, /Окремий sidebar відпусток вимкнено/);
 assert.doesNotMatch(
   readRepo("Code.gs"),

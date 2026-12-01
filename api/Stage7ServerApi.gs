@@ -128,10 +128,12 @@ function _repairOptionalBusinessSheets_() {
   }
 
   ensureOne_("Проєкти", function () {
-    return ProjectRequests_.ensureProjectsSheet_(ss);
+    var sheet = ss.getSheetByName("Проєкти");
+    return sheet || ss.insertSheet("Проєкти");
   });
   ensureOne_("Дані", function () {
-    return MonthlyReport_.ensureDataSheet_(ss);
+    var sheet = ss.getSheetByName("Дані");
+    return sheet || ss.insertSheet("Дані");
   });
 
   return {
@@ -404,203 +406,83 @@ function apiStage7GetSidebarData(dateStr) {
 
 
 function apiStage7GetPhoneDirectory() {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "get phone directory");
-
-  const data = ReferenceSheetsRepository_.readPhoneDirectory();
-  return _stage7FastResponse_(
-    "getPhoneDirectory",
-    "Службові телефони завантажено",
-    data,
-    data.warnings || [],
-    {
-      startedAt: startedAt,
-      affectedSheets: [CONFIG.PHONE_DIRECTORY_SHEET || "PHONE_DIRECTORY"],
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7GetCarsRegister() {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "get cars register");
-
-  const data = ReferenceSheetsRepository_.readCarsRegister();
-  return _stage7FastResponse_(
-    "getCarsRegister",
-    "Реєстр автотехніки завантажено",
-    data,
-    data.warnings || [],
-    {
-      startedAt: startedAt,
-      affectedSheets: [CONFIG.CAR_SHEET || "CAR"],
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7GetWeaponsRegister() {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "get weapons register");
-
-  const data = ReferenceSheetsRepository_.readWeaponsRegister();
-  return _stage7FastResponse_(
-    "getWeaponsRegister",
-    "Реєстр озброєння та майна завантажено",
-    data,
-    data.warnings || [],
-    {
-      startedAt: startedAt,
-      affectedSheets: [CONFIG.WEAPON_SHEET || "WEAPON"],
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7GetExpenseRegister() {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "get expense register");
-
-  const data = ReferenceSheetsRepository_.readExpenseRegister();
-  return _stage7FastResponse_(
-    "getExpenseRegister",
-    "Витрату боєкомплекту завантажено",
-    data,
-    data.warnings || [],
-    {
-      startedAt: startedAt,
-      affectedSheets: [CONFIG.EXPENSE_BK_SHEET || "Expense_BK"],
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7GetAircraftSerials() {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "get aircraft serials");
-
-  const data = ReferenceSheetsRepository_.readAircraftSerials();
-  return _stage7FastResponse_(
-    "getAircraftSerials",
-    "Серійні номери бортів завантажено",
-    data,
-    data.warnings || [],
-    {
-      startedAt: startedAt,
-      affectedSheets: [CONFIG.SN_AIRCRAFT_SHEET || "SN_AIRCRAFT"],
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
-function apiStage7GetInventoryReconciliation(options) {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "get inventory reconciliation");
-
-  const data = InventoryReconciliation_.getDashboard(options || {});
-  return _stage7FastResponse_(
-    "getInventoryReconciliation",
-    "Статуси звірки завантажено",
-    data,
-    [],
-    {
-      startedAt: startedAt,
-      affectedSheets: [
-        CONFIG.INVENTORY_RECONCILIATION_SHEET || "INVENTORY_RECONCILIATION",
-        CONFIG.INVENTORY_RECONCILIATION_FILES_SHEET || "INVENTORY_RECONCILIATION_FILES",
-      ],
-    },
-  );
+function apiStage7GetInventoryReconciliation() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7SyncInventoryReconciliation() {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "sync inventory reconciliation");
-
-  const data = InventoryReconciliation_.syncFiles();
-  const warnings = [];
-  if (data.truncatedByFiles) {
-    warnings.push("Перевірено граничну кількість файлів; частина папки могла не потрапити до пошуку");
-  }
-  if (data.truncatedByDepth) {
-    warnings.push("Досягнуто граничну глибину вкладених папок; глибші рівні не переглянуто");
-  } else if (data.truncated && !data.truncatedByFiles) {
-    warnings.push("Перегляд папки звірки обмежено; частина вмісту могла не потрапити до пошуку");
-  }
-  return _stage7FastResponse_(
-    "syncInventoryReconciliation",
-    "Файли звірки синхронізовано",
-    data,
-    warnings,
-    {
-      startedAt: startedAt,
-      affectedSheets: [
-        CONFIG.INVENTORY_RECONCILIATION_SHEET || "INVENTORY_RECONCILIATION",
-        CONFIG.INVENTORY_RECONCILIATION_FILES_SHEET || "INVENTORY_RECONCILIATION_FILES",
-      ],
-      appliedChangesCount: Number(data.linkedFiles || 0),
-      dryRun: false,
-      lockUsed: true,
-      lockRequired: true,
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
-function apiStage7SetInventoryReconciliationFolder(folderValue) {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("sysadmin", "configure inventory reconciliation folder");
-
-  const folder = InventoryReconciliation_.setFolder(folderValue || "");
-  return _stage7FastResponse_(
-    "setInventoryReconciliationFolder",
-    "Папку звірок збережено",
-    { folder: folder },
-    [],
-    {
-      startedAt: startedAt,
-      appliedChangesCount: 1,
-      dryRun: false,
-    },
-  );
+function apiStage7SetInventoryReconciliationFolder() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7GetSelectedInventoryReconciliation() {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "get selected inventory reconciliation");
-
-  const data = InventoryReconciliation_.getSelected();
-  return _stage7FastResponse_(
-    "getSelectedInventoryReconciliation",
-    data.success ? "Вибрану звірку визначено" : "Клітинку звірки не визначено",
-    data,
-    data.success ? [] : [data.error || "Оберіть клітинку звірки"],
-    { startedAt: startedAt },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7GetSendPanelData() {
-  const startedAt = _stage7FastStartedAt_();
-  _stage7AssertRole_("maintainer", "get send panel data");
-
-  const rows = SendPanelRepository_.readRows();
-  const stats = SendPanelRepository_.buildStats(rows);
-  const panelMeta =
-    typeof SendPanelRepository_.getPanelMetadata === "function"
-      ? SendPanelRepository_.getPanelMetadata() || {}
-      : {};
-
-  return _stage7FastResponse_(
-    "getSendPanelData",
-    "Панель надсилання оновлено",
-    {
-      rows: rows,
-      stats: stats,
-      month: panelMeta.month || getBotMonthSheetName_(),
-      date: panelMeta.date || "",
-    },
-    [],
-    {
-      startedAt: startedAt,
-      affectedSheets: [CONFIG.SEND_PANEL_SHEET, getBotMonthSheetName_()].filter(
-        Boolean,
-      ),
-    },
-  );
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7SwitchBotToMonth(monthSheetName) {
@@ -612,158 +494,92 @@ function apiStage7SwitchBotToMonth(monthSheetName) {
   return Stage7UseCases_.switchBotToMonth(payload);
 }
 
-function apiGenerateSendPanelForDate(options) {
-  _stage7AssertRole_("maintainer", "generate send panel for date");
-  return Stage7UseCases_.generateSendPanelForDate(options || {});
-}
-
-function apiGenerateSendPanelForRange(options) {
-  _stage7AssertRole_("maintainer", "generate send panel for range");
-  return Stage7UseCases_.generateSendPanelForRange(options || {});
-}
-
-function apiMarkPanelRowsAsPending(rowNumbers, options) {
-  _stage7AssertRole_("maintainer", "mark panel rows as pending");
-  return Stage7UseCases_.markPanelRowsAsPending(rowNumbers, options || {});
-}
-
-function apiMarkPanelRowsAsSent(rowNumbers, options) {
-  _stage7AssertRole_("maintainer", "mark panel rows as sent");
-  return Stage7UseCases_.markPanelRowsAsSent(rowNumbers, options || {});
-}
-
-function _sanitizeFastSendPanelRows_(rowNumbers) {
-  const rows = Array.isArray(rowNumbers)
-    ? rowNumbers.map(function (value) {
-        return Number(value);
-      })
-    : [];
-  const seen = {};
-  return rows.filter(function (row) {
-    if (!Number.isFinite(row) || row <= 0) return false;
-    const key = String(row);
-    if (seen[key]) return false;
-    seen[key] = true;
-    return true;
-  });
-}
-
-function apiMarkPanelRowsAsSentFast(rowNumbers, options) {
-  _stage7AssertRole_("maintainer", "mark panel rows as sent fast");
-  const opts = Object.assign(
-    {
-      dryRun: false,
-      returnRows: false,
-      targetedVisualUpdate: true,
-    },
-    options || {},
-  );
-
-  const rows = _sanitizeFastSendPanelRows_(rowNumbers);
-  if (!rows.length) {
-    throw new Error("Не передано коректні рядки панелі надсилання");
-  }
-
-  if (
-    typeof AccessEnforcement_ === "object" &&
-    AccessEnforcement_.assertCanUseSendPanel
-  ) {
-    AccessEnforcement_.assertCanUseSendPanel("markPanelRowsAsSentFast", {
-      rowNumbers: rows,
-    });
-  }
-
-  const result = SendPanelRepository_.markRowsAsSent(rows, opts);
-
+function apiGenerateSendPanelForDate() {
   return {
-    success: true,
-    message:
-      "Позначено " +
-      (Array.isArray(result.updatedRows) ? result.updatedRows.length : 0) +
-      " рядків",
-    warnings: [],
-    context: {
-      route: "sidebar.markPanelRowsAsSentFast",
-      scenario: "markPanelRowsAsSentFast",
-      fastPath: true,
-    },
-    data: {
-      result: {
-        rows: Array.isArray(result.rows) ? result.rows : [],
-        updatedRows: Array.isArray(result.updatedRows)
-          ? result.updatedRows
-          : [],
-        stats: result.stats || {},
-        month: "",
-        date: "",
-      },
-      meta: {},
-    },
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
   };
 }
 
-function apiMarkPanelRowsAsUnsent(rowNumbers, options) {
-  _stage7AssertRole_("maintainer", "mark panel rows as unsent");
-  return Stage7UseCases_.markPanelRowsAsUnsent(rowNumbers, options || {});
+function apiGenerateSendPanelForRange() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
-function apiSendPendingRows(options) {
-  _stage7AssertRole_("maintainer", "send pending rows");
-  return Stage7UseCases_.sendPendingRows(options || {});
+function apiMarkPanelRowsAsPending() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
-function apiBuildDaySummary(dateStr) {
-  _stage7AssertRole_("operator", "build day summary");
-  return Stage7UseCases_.buildDaySummary({ date: dateStr || _todayStr_() });
+function apiMarkPanelRowsAsSent() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
-function apiBuildDetailedSummary(dateStr) {
-  _stage7AssertRole_("operator", "build detailed summary");
-  return Stage7UseCases_.buildDetailedSummary({
-    date: dateStr || _todayStr_(),
-  });
+function apiMarkPanelRowsAsSentFast() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
-function apiOpenPersonCard(callsign, dateStr) {
-  const startedAt = _stage7FastStartedAt_();
-  const info = validatePersonLookupPayload_({
-    callsign: callsign || "",
-    date: dateStr || _todayStr_(),
-  });
-  if (
-    typeof AccessEnforcement_ !== "object" ||
-    !AccessEnforcement_ ||
-    typeof AccessEnforcement_.assertCanOpenPersonCard !== "function"
-  ) {
-    throw new Error("AccessEnforcement_ недоступний: доступ заборонено");
-  }
-  AccessEnforcement_.assertCanOpenPersonCard(
-    info.payload.callsign || "",
-    info.payload.dateStr || info.payload.date || "",
-  );
-
-  const person = PersonsRepository_.getPersonByCallsign(
-    info.payload.callsign,
-    info.payload.dateStr || info.payload.date,
-  );
-  const warnings =
-    person && person.phone ? [] : ["Для бійця не знайдено телефон"];
-
-  return _stage7FastResponse_(
-    "openPersonCard",
-    "Картку бійця зібрано",
-    person,
-    warnings,
-    {
-      startedAt: startedAt,
-      affectedSheets: [person.sheet || getBotMonthSheetName_()].filter(Boolean),
-      affectedEntities: [person.callsign || person.fml || ""].filter(Boolean),
-    },
-  );
+function apiMarkPanelRowsAsUnsent() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
-function apiLoadCalendarDay(dateStr) {
-  return apiStage7GetSidebarData(dateStr || _todayStr_());
+function apiSendPendingRows() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
+}
+
+function apiBuildDaySummary() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
+}
+
+function apiBuildDetailedSummary() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
+}
+
+function apiOpenPersonCard() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
+}
+
+function apiLoadCalendarDay() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiCheckVacationsAndBirthdays(dateOrOptions) {
@@ -826,9 +642,12 @@ function apiStage7CreateNextMonth(options) {
   return Stage7UseCases_.createNextMonth(options || {});
 }
 
-function apiRunReconciliation(options) {
-  _stage7AssertRole_("maintainer", "run reconciliation");
-  return Stage7UseCases_.runReconciliation(options || {});
+function apiRunReconciliation() {
+  return {
+    success: false,
+    error: "feature_removed",
+    message: "Функцію вимкнено в мінімальному застосунку",
+  };
 }
 
 function apiStage7ReportClientAccessSignal(actionName, details) {

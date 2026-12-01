@@ -17,8 +17,6 @@
   var PANEL_UNSENT_STATUS = "✘";
   var PANEL_SENT_STATUS = "__deprecated_sent_status__";
   var PANEL_ERROR_PREFIX = "✕";
-  var WA_SENDER_TARGET = "WA_SENDER_WINDOW";
-
   /** Позивні з аркуша PERSONNEL (заповнюється при bootstrap сайдбару). */
   var PERSONNEL_CALLSIGNS = [];
 
@@ -78,11 +76,8 @@
 
     sendingInterval: null,
     _sendingCancelled: false,
-    waSenderWindow: null,
-    waSenderWindowName: "WA_SENDER_WINDOW",
     _panelSingleSendLock: false,
     _panelBatchSendLock: false,
-    _linkOpenGuard: { url: "", openedAt: 0 },
 
     consoleInitialized: false,
     consoleFilter: "all",
@@ -451,8 +446,6 @@
     apiStage7MaterializeComputedData: 120000,
     apiStage7MaterializeMonthJournal: 90000,
     apiStage7MaterializeAllMonthJournals: 180000,
-    apiStage7SetupTemporaryPropertyRegister: 120000,
-    apiStage7RefreshTemporaryPropertyRegister: 90000,
     apiStage7RunAllTestsChunk: 120000,
     apiStage7QuickHealthCheck: 60000,
     apiPreviewExternalSpreadsheetMigration: 120000,

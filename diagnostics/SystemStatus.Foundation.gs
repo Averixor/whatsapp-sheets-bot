@@ -9,8 +9,6 @@ const SYSTEM_STATUS_SECTION_IDS_ = Object.freeze([
   "key_data",
   "current_month_journal",
   "vacation_conflicts",
-  "inventory_reconciliation",
-  "temporary_property",
   "managed_triggers",
   "launch_settings",
   "access_data_quality",
@@ -36,7 +34,6 @@ const SYSTEM_STATUS_ACTION_IDS_ = Object.freeze([
   "clear_phone_cache",
   "run_diagnostics",
   "check_vacation_conflicts",
-  "open_inventory_reconciliation",
 ]);
 
 const SYSTEM_STATUS_PRESENTATION_ALLOWLIST_ = Object.freeze({
@@ -100,11 +97,6 @@ const SYSTEM_STATUS_ACTION_POLICY_ = Object.freeze({
     requiresConfirmation: false,
     label: "Перевірити конфлікти відпусток",
   }),
-  open_inventory_reconciliation: Object.freeze({
-    minimumRole: "maintainer",
-    requiresConfirmation: false,
-    label: "Перейти до звірки майна",
-  }),
 });
 
 const SYSTEM_STATUS_PRESENTATION_COPY_ = Object.freeze({
@@ -158,25 +150,6 @@ const SYSTEM_STATUS_PRESENTATION_COPY_ = Object.freeze({
         plannerWarnings: Object.freeze({ label: "Попереджень", type: "count", tone: "warning" }),
         pendingConflicts: Object.freeze({ label: "Конфліктів на розгляді", type: "count", tone: "warning" }),
         pendingRemovals: Object.freeze({ label: "Видалень на розгляді", type: "count", tone: "warning" }),
-      }),
-    }),
-    inventory_reconciliation: Object.freeze({
-      title: "Звірка майна",
-      actions: Object.freeze(["open_inventory_reconciliation"]),
-      metrics: Object.freeze({
-        completePastMonths: Object.freeze({ label: "Завершених минулих місяців", type: "count" }),
-        incompletePastMonths: Object.freeze({ label: "Незавершених минулих місяців", type: "count", tone: "warning" }),
-        missingFiles: Object.freeze({ label: "Відсутніх документів", type: "count", tone: "warning" }),
-        duplicateFiles: Object.freeze({ label: "Дублів документів", type: "count", tone: "warning" }),
-        lastSyncedAt: Object.freeze({ label: "Остання синхронізація", type: "date" }),
-      }),
-    }),
-    temporary_property: Object.freeze({
-      title: "Тимчасово видане майно",
-      actions: Object.freeze([]),
-      metrics: Object.freeze({
-        outstandingRecords: Object.freeze({ label: "Незакритих записів", type: "count", tone: "warning" }),
-        persons: Object.freeze({ label: "Осіб з незакритим майном", type: "count" }),
       }),
     }),
     managed_triggers: Object.freeze({

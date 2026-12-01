@@ -90,6 +90,21 @@ function main() {
     );
     assert.match(
       source,
+      /async function switchToSelectedMonth\(\)[\s\S]{0,400}Stage7Api\.switchMonth\(/,
+      'month switcher submit must call Stage7Api.switchMonth',
+    );
+    assert.match(
+      source,
+      /const SidebarApp = \{[\s\S]*?\bswitchToSelectedMonth\b[\s\S]*?\};\s*\n\s*window\.SidebarApp = SidebarApp;/,
+      'SidebarApp must export switchToSelectedMonth for month-switcher submit button',
+    );
+    assert.match(
+      source,
+      /onclick="SidebarApp\.switchToSelectedMonth\(\)"/,
+      'month switcher submit button must call SidebarApp.switchToSelectedMonth()',
+    );
+    assert.match(
+      source,
       /function navigateTo\(screenName, openFn\)[\s\S]{0,500}pushCurrentNavigationState_\(\)[\s\S]{0,220}STATE\.currentScreen = target/,
       'navigateTo must push the current screen before opening a different screen',
     );

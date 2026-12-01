@@ -24,7 +24,7 @@ const monthlyCallsignSource = read("sheets/MonthlyCallsignSync.gs");
 const vacationMaterializeSource = read("vacations/VacationsMaterialize.gs");
 const vacationWriterSource = read("vacations/VacationOptionsWriter.gs");
 const vacationSyncSource = read("vacations/VacationMonthlySync.gs");
-const sendPanelSource = read("sendpanel/SendPanel.gs");
+const sendPanelSource = ""; // send panel removed from product surface
 const journalSource = read("reports/MonthJournalMaterialize.gs");
 const runnerSource = read("tests/Stage7TestRunner.Maintenance.gs");
 const smokeSource = read("smoke/SmokeTests.gs");
@@ -221,7 +221,6 @@ const runtimeMarkers = [
   [personnelRepositorySource, /getById:\s*getPersonnelById_/, "PERSONNEL ID lookup"],
   [personnelRepositorySource, /getByCallsignAnyStatus:\s*getPersonnelByCallsignAnyStatus_/, "PERSONNEL callsign lookup"],
   [personnelRepositorySource, /getByFml:\s*getPersonnelByFml_/, "PERSONNEL FML lookup"],
-  [sendPanelSource, /function ensureSendPanelStatusFormula_/, "send panel stage"],
   [journalSource, /function resolveMonthJournalSheetName_/, "month target stage"],
   [journalSource, /function _monthJournalCollectRows_/, "month source stage"],
   [journalSource, /function materializeMonthJournal_/, "journal result stage"],

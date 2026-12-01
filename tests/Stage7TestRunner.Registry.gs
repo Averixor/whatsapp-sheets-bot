@@ -5,17 +5,11 @@
 function getStage7TestRunnerExplicitRegistry_() {
   return Object.assign(
     {},
-    typeof stage7TestRunnerExplicitRegistrySendPanel_ === "function"
-      ? stage7TestRunnerExplicitRegistrySendPanel_()
-      : {},
     typeof stage7TestRunnerExplicitRegistryMaintenance_ === "function"
       ? stage7TestRunnerExplicitRegistryMaintenance_()
       : {},
     typeof stage7TestRunnerExplicitRegistryAccess_ === "function"
       ? stage7TestRunnerExplicitRegistryAccess_()
-      : {},
-    typeof stage7TestRunnerExplicitRegistrySummaries_ === "function"
-      ? stage7TestRunnerExplicitRegistrySummaries_()
       : {},
   );
 }

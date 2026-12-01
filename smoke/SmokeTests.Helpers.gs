@@ -49,10 +49,6 @@ function _smokeResolveKnownSymbol_(name) {
       return typeof PersonsRepository_ !== "undefined"
         ? PersonsRepository_
         : undefined;
-    case "SendPanelRepository_":
-      return typeof SendPanelRepository_ !== "undefined"
-        ? SendPanelRepository_
-        : undefined;
     case "VacationsRepository_":
       return typeof VacationsRepository_ !== "undefined"
         ? VacationsRepository_
@@ -76,10 +72,6 @@ function _smokeResolveKnownSymbol_(name) {
     case "Stage7AuditTrail_":
       return typeof Stage7AuditTrail_ !== "undefined"
         ? Stage7AuditTrail_
-        : undefined;
-    case "Reconciliation_":
-      return typeof Reconciliation_ !== "undefined"
-        ? Reconciliation_
         : undefined;
     case "Stage7Triggers_":
       return typeof Stage7Triggers_ !== "undefined"

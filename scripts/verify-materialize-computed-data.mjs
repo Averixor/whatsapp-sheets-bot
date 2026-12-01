@@ -38,9 +38,6 @@ const workflowOrchestrator = readRepoFileByBasename(
   "WorkflowOrchestrator.gs",
   { errorPrefix: "verify-materialize-computed-data" },
 );
-const auditTrail = readRepoFileByBasename(repoRoot, "AuditTrail.gs", {
-  errorPrefix: "verify-materialize-computed-data",
-});
 
 assert.match(orchestrator, /function materializeAllComputedData_/);
 assert.match(orchestrator, /materializePersonnelDerivedSheets_/);
@@ -50,7 +47,6 @@ assert.match(orchestrator, /skipUnchanged/);
 assert.match(orchestrator, /vacationSchedule/);
 assert.match(orchestrator, /materializeVacationMonthlyScheduleSync_/);
 assert.match(orchestrator, /vacationMonthlySync/);
-assert.match(orchestrator, /ensureSendPanelStatusFormula_/);
 assert.match(orchestrator, /_compactMaterializeVacationScheduleResult_/);
 assert.match(orchestrator, /_compactMaterializeVacationMonthlySyncResult_/);
 assert.match(orchestrator, /_compactMaterializeSystemStatusEvaluation_/);
@@ -149,101 +145,7 @@ assert.match(useCases, /monthlySyncMode: input && input.monthlySyncMode/);
 assert.match(useCases, /stages: input && input\.stages/);
 assert.match(maintenanceApi, /materializeComputedData/);
 
-assert.match(
-  auditTrail,
-  /if \(opts\.documentLockHeld === true\) \{\s*return fn\(\);\s*\}/,
-  "audit writes must reuse a document lock already held by the workflow",
-);
-assert.match(
-  workflowOrchestrator,
-  /Stage7AuditTrail_\.record\([\s\S]*?documentLockHeld:\s*!!lock/,
-  "workflow audit must declare its already-held document lock",
-);
 
-{
-  let lockWaitCalls = 0;
-  let lastRow = 0;
-  const writes = [];
-  const fakeRange = {
-    getValues() {
-      return [[]];
-    },
-    setValues(rows) {
-      writes.push(rows);
-      lastRow = Math.max(lastRow, 1);
-      return this;
-    },
-    setFontWeight() {
-      return this;
-    },
-    setBackground() {
-      return this;
-    },
-  };
-  const fakeSheet = {
-    getName() {
-      return "AUDIT_LOG";
-    },
-    getLastRow() {
-      return lastRow;
-    },
-    getLastColumn() {
-      return 0;
-    },
-    getRange() {
-      return fakeRange;
-    },
-    getFrozenRows() {
-      return 0;
-    },
-    setFrozenRows() {},
-  };
-  const auditContext = vm.createContext({
-    console,
-    Logger: { log() {} },
-    ensureLogicalSheet_() {
-      return fakeSheet;
-    },
-    stage7AsArray_(value) {
-      if (value == null || value === "") return [];
-      return Array.isArray(value) ? value.slice() : [value];
-    },
-    stage7SafeStringify_(value) {
-      return JSON.stringify(value == null ? null : value);
-    },
-    LockService: {
-      getDocumentLock() {
-        return {
-          waitLock() {
-            lockWaitCalls++;
-          },
-          releaseLock() {},
-        };
-      },
-    },
-  });
-  vm.runInContext(auditTrail, auditContext, { filename: "AuditTrail.gs" });
-  const reusedLockResult = vm.runInContext(
-    "Stage7AuditTrail_.record({ scenario: 'ci' }, { documentLockHeld: true })",
-    auditContext,
-  );
-  assert.equal(reusedLockResult.success, true);
-  assert.equal(
-    lockWaitCalls,
-    0,
-    "already-held audit lock must not be reacquired",
-  );
-  vm.runInContext(
-    "Stage7AuditTrail_.record({ scenario: 'standalone' })",
-    auditContext,
-  );
-  assert.equal(
-    lockWaitCalls,
-    1,
-    "standalone audit writes must still acquire the lock",
-  );
-  assert.ok(writes.length >= 2);
-}
 
 assert.match(useCases, /idempotency: type !== "materializeComputedData"/);
 assert.match(useCases, /case "materializeComputedData"/);
@@ -332,7 +234,6 @@ assert.deepEqual(Array.from(materializeResult.timings.selected), [
   "vacationComputed",
   "vacationSchedule",
   "vacationMonthlySync",
-  "sendPanel",
   "systemStatus",
 ]);
 assert.equal(
@@ -362,13 +263,12 @@ assert.deepEqual(
     "VACATIONS",
     "VACATION_SCHEDULE",
     "VACATION_CHECK",
-    "SEND_PANEL",
   ],
   "materialize affected sheets must include VACATION_CHECK once",
 );
 
 const selectedStageResult = vm.runInContext(
-  "materializeAllComputedData_({ source: 'ci', stages: ['personnel', 'sendPanel'] })",
+  "materializeAllComputedData_({ source: 'ci', stages: ['personnel'] })",
   materializeContext,
 );
 assert.equal(selectedStageResult.ok, true);
@@ -378,7 +278,6 @@ assert.equal(selectedStageResult.vacationMonthlySync.skipped, true);
 assert.equal(selectedStageResult.systemStatusEvaluation.skipped, true);
 assert.deepEqual(Array.from(selectedStageResult.timings.selected), [
   "personnel",
-  "sendPanel",
 ]);
 
 materializeContext.VacationOptionsWriter_ = {

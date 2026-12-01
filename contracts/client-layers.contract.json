@@ -15,7 +15,6 @@
       "id": "render",
       "files": [
         "Js.Render.Panel",
-        "Js.Render.Calendar",
         "Js.Render.Results"
       ],
       "allowedDependsOn": [
@@ -26,18 +25,8 @@
       "id": "features",
       "files": [
         "Js.Vacations.Module",
-        "Js.ExternalMigration",
         "Js.Diagnostics",
-        "Js.Security.Boot",
-        "Js.Security.Util",
-        "Js.Security.Access",
-        "Js.Security.Debug",
-        "Js.Security.Login",
-        "Js.Security.DebugView",
-        "Js.Security.Policy",
-        "Js.Security.Guards",
-        "Js.Security.Forms",
-        "Js.Security.Exports",
+        "Js.Security.Open",
         "Js.Helpers",
         "Js.Events",
         "Js.Actions"
@@ -118,6 +107,7 @@
     "assertAdminAction_",
     "assertActionAccess_",
     "copyResultText",
+    "renderCopyTextButton_",
     "copyToClipboard",
     "reportAccessViolation_",
     "canOpenPersonCardClient_",
@@ -144,7 +134,7 @@
     "renderCheckItemCompact",
     "renderPendingRepairsTable_",
     "openLinkSafe",
-    "primeWhatsAppSenderTab",
+    "openAccessLoginFlow",
     "waitMs_",
     "stopSending",
     "$id",
