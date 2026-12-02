@@ -15,6 +15,7 @@
       "id": "render",
       "files": [
         "Js.Render.Panel",
+        "Js.Render.Calendar",
         "Js.Render.Results"
       ],
       "allowedDependsOn": [
@@ -24,6 +25,7 @@
     {
       "id": "features",
       "files": [
+        "Js.InventoryReconciliation",
         "Js.Vacations.Module",
         "Js.Diagnostics",
         "Js.Security.Open",
@@ -107,7 +109,6 @@
     "assertAdminAction_",
     "assertActionAccess_",
     "copyResultText",
-    "renderCopyTextButton_",
     "copyToClipboard",
     "reportAccessViolation_",
     "canOpenPersonCardClient_",
@@ -134,7 +135,7 @@
     "renderCheckItemCompact",
     "renderPendingRepairsTable_",
     "openLinkSafe",
-    "openAccessLoginFlow",
+    "primeWhatsAppSenderTab",
     "waitMs_",
     "stopSending",
     "$id",

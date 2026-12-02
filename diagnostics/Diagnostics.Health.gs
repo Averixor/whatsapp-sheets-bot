@@ -208,17 +208,26 @@ function healthCheck() {
     const blockingProtection = protections.some(function (protection) {
       return !protection.isWarningOnly();
     });
+    // Open-access product does not apply sheet locks; require hidden index only.
+    const openAccess =
+      typeof AccessControl_ !== "undefined" &&
+      AccessControl_ &&
+      typeof AccessControl_.describe === "function" &&
+      String((AccessControl_.describe() || {}).source || "") === "open";
+    const statusOk = openAccess ? hidden : hidden && blockingProtection;
     return {
-      status: hidden && blockingProtection ? "OK" : "FAIL",
-      severity: hidden && blockingProtection ? "INFO" : "CRITICAL",
+      status: statusOk ? "OK" : openAccess ? "WARN" : "FAIL",
+      severity: statusOk ? "INFO" : openAccess ? "WARN" : "CRITICAL",
       details:
         "Індекс " +
         (hidden ? "приховано" : "не приховано") +
         "; блокувальний захист: " +
-        (blockingProtection ? "так" : "ні"),
-      howTo:
-        hidden && blockingProtection
-          ? ""
+        (blockingProtection ? "так" : "ні") +
+        (openAccess ? " (відкритий доступ — захист не застосовується)" : ""),
+      howTo: statusOk
+        ? ""
+        : openAccess
+          ? "Приховайте технічний індекс звірки"
           : "Приховайте технічний індекс і повторно застосуйте захист аркушів",
     };
   });

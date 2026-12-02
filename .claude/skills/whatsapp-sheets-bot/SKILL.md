@@ -126,7 +126,7 @@ Follow the convention of the subsystem.
 Usually PascalCase or dotted PascalCase:
 
 - `PersonnelRepository.gs`
-- `AccessControl.Core.gs`
+- `AccessControl.Open.gs`
 - `Diagnostics.Health.gs`
 - `UseCases.MonthOps.gs`
 
@@ -142,7 +142,7 @@ Use kebab-case:
 
 Follow the existing UI conventions:
 
-- `Js.Security.Exports.html`
+- `Js.Security.Open.html`
 - `Js.Vacations.Render.Problems.html`
 - `Styles_*.html`
 

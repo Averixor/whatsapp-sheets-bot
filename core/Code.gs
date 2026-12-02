@@ -307,8 +307,8 @@ function getClientRuntimeContract_() {
       "Js.Vacations.Actions.html",
       "Js.Vacations.Module.html",
       "Js.VacationSync.html",
-      "Js.Diagnostics.html",
       "Js.InventoryReconciliation.html",
+      "Js.Diagnostics.html",
       "Js.Security.Open.html",
       "Js.Helpers.html",
       "Js.Events.html",
@@ -338,6 +338,20 @@ function onOpen(e) {
     }
   } catch (err1) {
     console.error("onOpen highlightActiveMonthTab_ error:", err1);
+  }
+
+  try {
+    const activeSheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    if (
+      typeof AccessControl_ === "object" &&
+      AccessControl_ &&
+      typeof AccessControl_.refreshAccessSheetUi === "function" &&
+      activeSheet.getName().toUpperCase() === "ACCESS"
+    ) {
+      AccessControl_.refreshAccessSheetUi({ forceRewriteNotes: false });
+    }
+  } catch (err2) {
+    console.error("onOpen refreshAccessSheetUi error:", err2);
   }
 }
 

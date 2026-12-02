@@ -32,6 +32,7 @@
   "callSiteFiles": [
     "Js.Actions.html",
     "Js.Render.Panel.html",
+    "Js.Render.Calendar.html",
     "Js.Render.Results.html"
   ]
 }

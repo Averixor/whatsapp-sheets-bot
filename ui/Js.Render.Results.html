@@ -489,6 +489,7 @@
     append("обчислення відпусток", stages.vacationComputed);
     append("графік відпусток", stages.vacationSchedule);
     append("відпустки в місяці", stages.vacationMonthlySync);
+    append("панель надсилання", stages.sendPanel);
     append("статус системи", stages.systemStatus);
 
     const totalMs = Number(timings.totalMs);
@@ -553,6 +554,568 @@
       }
     } catch (error) {
       showToast("" + normalizeError(error));
+    }
+  }
+
+  async function setupTemporaryPropertyRegister() {
+    assertAdminAction_("setupTemporaryPropertyRegister");
+    if (
+      !(await showConfirmModal({
+        title: "Облік майна",
+        message:
+          "Налаштувати облік майна? За потреби буде створено резервну копію старого журналу перед міграцією.",
+      }))
+    )
+      return;
+
+    logToConsole("Налаштування обліку майна...", "info");
+
+    try {
+      const result = await ActionDispatcher.run(
+        "setupTemporaryPropertyRegister",
+        () => MaintenanceApi.setupTemporaryPropertyRegister(),
+      );
+      if (result?.success) {
+        showToast("Облік майна налаштовано");
+        showStandardResult("Облік майна");
+        setHtml(
+          "resultContent",
+          `
+          <div class="result-item">
+            <div class="result-label" style="color: var(--success-color);">Успішно</div>
+            <div class="result-value">${escapeHtml(result.message || "Облік майна налаштовано")}</div>
+          </div>
+        `,
+        );
+      } else {
+        showToast("" + (result?.message || result?.error || "Помилка"));
+      }
+    } catch (error) {
+      showToast("" + normalizeError(error));
+    }
+  }
+
+  async function refreshTemporaryPropertyRegister() {
+    assertAdminAction_("refreshTemporaryPropertyRegister");
+    logToConsole("Оновлення обліку майна...", "info");
+
+    try {
+      const result = await ActionDispatcher.run(
+        "refreshTemporaryPropertyRegister",
+        () => MaintenanceApi.refreshTemporaryPropertyRegister(),
+      );
+      if (result?.success) {
+        showToast("Облік майна оновлено");
+        showStandardResult("Облік майна");
+        setHtml(
+          "resultContent",
+          `
+          <div class="result-item">
+            <div class="result-label" style="color: var(--success-color);">Успішно</div>
+            <div class="result-value">${escapeHtml(result.message || "Облік майна оновлено")}</div>
+          </div>
+        `,
+        );
+      } else {
+        showToast("" + (result?.message || result?.error || "Помилка"));
+      }
+    } catch (error) {
+      showToast("" + normalizeError(error));
+    }
+  }
+
+  async function setupTrigger() {
+    assertAdminAction_("setupTrigger");
+    if (
+      !(await showConfirmModal({
+        title: "Тригери",
+        message: "Створити щоденні тригери для відпусток і ДН?",
+      }))
+    )
+      return;
+
+    logToConsole("Створення тригера...", "info");
+
+    try {
+      const result = await ActionDispatcher.run("setupVacationTriggers", () =>
+        MaintenanceApi.setupVacationTriggers(),
+      );
+
+      if (result?.success) {
+        showToast("Тригер створено");
+        showStandardResult("Щоденні тригери");
+
+        setHtml(
+          "resultContent",
+          `
+          <div class="result-item">
+            <div class="result-label" style="color: var(--success-color);">Успішно</div>
+            <div class="result-value">
+              <p>${escapeHtml(result.message || "")
+                .split("\n")
+                .join("<br>")}</p>
+              <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:8px;">
+                Видалено старих тригерів: ${result.removed || 0}
+              </p>
+            </div>
+          </div>
+        `,
+        );
+      } else {
+        showToast("" + (result?.error || "Помилка"));
+      }
+    } catch (error) {
+      showToast("" + normalizeError(error));
+    }
+  }
+
+  async function cleanupTriggers() {
+    assertAdminAction_("cleanupTriggers");
+    if (
+      !(await showConfirmModal({
+        title: "Тригери",
+        message: "Очистити дублікати тригерів?",
+      }))
+    )
+      return;
+
+    logToConsole("Очищення дублів тригерів...", "info");
+
+    try {
+      const result = await ActionDispatcher.run(
+        "cleanupDuplicateTriggers",
+        () => MaintenanceApi.cleanupDuplicateTriggers(),
+      );
+
+      if (result?.ok) {
+        const statusMessage =
+          result.removed === 0
+            ? "Дублів не знайдено. Все добре!"
+            : `Видалено дублів: ${result.removed} (було: ${result.found})`;
+
+        showToast(statusMessage);
+        showStandardResult("Очищення дублів тригерів");
+
+        setHtml(
+          "resultContent",
+          `
+          <div class="result-item">
+            <div class="result-label" style="color: var(--success-color);">Результат</div>
+            <div class="result-value">${escapeHtml(statusMessage)}</div>
+          </div>
+        `,
+        );
+      } else {
+        showToast("" + (result?.error || "Помилка"));
+      }
+    } catch (error) {
+      showToast("" + normalizeError(error));
+    }
+  }
+
+  async function debugPhones() {
+    assertAdminAction_("debugPhones");
+    logToConsole("Діагностика телефонів...", "info");
+    showStandardResult("Діагностика телефонів");
+
+    setHtml(
+      "resultContent",
+      `
+      <div class="result-item">
+        <div class="result-label">Діагностика телефонів</div>
+        <div class="result-value">Аналізую аркуш телефонів...</div>
+      </div>
+    `,
+    );
+
+    try {
+      const result = await ActionDispatcher.run(
+        "debugPhones",
+        () => MaintenanceApi.debugPhones(),
+        { successMessage: "" },
+      );
+      if (!result?.success) {
+        throw new Error(
+          result?.error || "Не вдалося виконати діагностику телефонів",
+        );
+      }
+
+      const stats = result.stats || {};
+      const contacts = Array.isArray(result.contacts) ? result.contacts : [];
+      const preview = contacts.slice(0, 20);
+      const rowsHtml = preview.length
+        ? `
+          <div class="result-item">
+            <div class="result-label">Перші записи</div>
+            <div class="result-value">
+              <div style="display:grid; gap:8px;">
+                ${preview
+                  .map(
+                    (item) => `
+                  <div style="padding:8px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-glass);">
+                    <div><strong>#${Number(item.row || 0)}</strong> ${escapeHtml(item.fml || "—")}</div>
+                    <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:4px;">
+                      ${escapeHtml(formatPhone(item.phone || "—"))}
+                      ${item.role ? `<br>🏷 ${escapeHtml(item.role)}` : ""}
+                      ${item.birthday ? `<br>🎂 ${escapeHtml(item.birthday)}` : ""}
+                    </div>
+                  </div>
+                `,
+                  )
+                  .join("")}
+              </div>
+            </div>
+          </div>
+        `
+        : `
+          <div class="result-item">
+            <div class="result-label">Записи</div>
+            <div class="result-value">Аркуш порожній або не містить контактів.</div>
+          </div>
+        `;
+
+      setHtml(
+        "resultContent",
+        `
+        <div class="result-item">
+          <div class="result-label" style="color: var(--success-color);">Результат</div>
+          <div class="result-value">${escapeHtml(result.message || "Діагностику телефонів виконано")}</div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-label">Аркуш</div>
+          <div class="result-value">${escapeHtml(result.sheetName || "Телефони")}</div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-label">Статистика</div>
+          <div class="result-value">
+            Усього контактів: <strong>${Number(stats.total || contacts.length || 0)}</strong><br>
+            З телефонами: <strong>${Number(stats.withPhone || 0)}</strong><br>
+            Без телефонів: <strong>${Number(stats.withoutPhone || 0)}</strong><br>
+            З роллю/позивним: <strong>${Number(stats.withRole || 0)}</strong><br>
+            З днем народження: <strong>${Number(stats.withBirthday || 0)}</strong>
+          </div>
+        </div>
+
+        ${rowsHtml}
+      `,
+      );
+
+      showToast("Діагностику телефонів завершено");
+      logToConsole(
+        `Діагностика телефонів завершена: ${Number(stats.total || contacts.length || 0)} записів`,
+        "success",
+      );
+    } catch (error) {
+      const message = normalizeError(error);
+      setHtml(
+        "resultContent",
+        `
+        <div class="result-item">
+          <div class="result-label" style="color: var(--danger-color);">Помилка</div>
+          <div class="result-value">${escapeHtml(message)}</div>
+        </div>
+      `,
+      );
+      showToast("✕ " + message);
+      logToConsole("Діагностика телефонів: " + message, "error");
+    }
+  }
+
+  async function applyProtections() {
+    assertAdminAction_("applyProtections");
+    if (
+      !(await showConfirmModal({
+        title: "Захист листів",
+        message: "Застосувати захист до службових листів?",
+      }))
+    )
+      return;
+    logToConsole("Застосування захисту до службових листів...", "info");
+    showStandardResult("Захист службових листів");
+    setHtml(
+      "resultContent",
+      '<div class="result-item"><div class="result-value">Підготовка захисту...</div></div>',
+    );
+    try {
+      const result = await ActionDispatcher.run(
+        "applyProtections",
+        () => MaintenanceApi.applyProtections({ dryRun: false }),
+        { successMessage: "" },
+      );
+      const protectedSheets = Array.isArray(result?.protectedSheets)
+        ? result.protectedSheets
+        : Array.isArray(result?.data?.protectedSheets)
+          ? result.data.protectedSheets
+          : [];
+      const warnings = Array.isArray(result?.warnings)
+        ? result.warnings
+        : Array.isArray(result?.data?.warnings)
+          ? result.data.warnings
+          : [];
+      setHtml(
+        "resultContent",
+        `
+        <div class="result-item">
+          <div class="result-label" style="color: var(--success-color);">Результат</div>
+          <div class="result-value">${escapeHtml(result?.message || "Захист застосовано")}</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Захищені листи</div>
+          <div class="result-value">${protectedSheets.length ? protectedSheets.map(escapeHtml).join("<br>") : "—"}</div>
+        </div>
+        ${warnings.length ? `<div class="result-item"><div class="result-label">Попередження</div><div class="result-value">${warnings.map(escapeHtml).join("<br>")}</div></div>` : ""}
+      `,
+      );
+      showToast("Захист службових листів застосовано");
+    } catch (error) {
+      setHtml(
+        "resultContent",
+        `<div class="result-item"><div class="result-value">✕ ${escapeHtml(normalizeError(error))}</div></div>`,
+      );
+      showToast("Не вдалося застосувати захист");
+    }
+  }
+
+  async function previewProtections() {
+    assertAdminAction_("previewProtections");
+    logToConsole("Перегляд захисту службових листів (без змін)...", "info");
+    showStandardResult("Перегляд захисту листів");
+    setHtml(
+      "resultContent",
+      '<div class="result-item"><div class="result-value">Готую звіт без змін...</div></div>',
+    );
+    try {
+      const result = await ActionDispatcher.run(
+        "previewProtections",
+        () => MaintenanceApi.applyProtections({ dryRun: true }),
+        { successMessage: "" },
+      );
+      const protectedSheets = Array.isArray(result?.protectedSheets)
+        ? result.protectedSheets
+        : Array.isArray(result?.data?.protectedSheets)
+          ? result.data.protectedSheets
+          : [];
+      const warnings = Array.isArray(result?.warnings)
+        ? result.warnings
+        : Array.isArray(result?.data?.warnings)
+          ? result.data.warnings
+          : [];
+      setHtml(
+        "resultContent",
+        `
+        <div class="result-item">
+          <div class="result-label">Режим</div>
+          <div class="result-value">Перегляд без застосування змін</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label" style="color: var(--success-color);">Звіт</div>
+          <div class="result-value">${escapeHtml(result?.message || "Звіт підготовлено")}</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Листи для захисту</div>
+          <div class="result-value">${protectedSheets.length ? protectedSheets.map(escapeHtml).join("<br>") : "—"}</div>
+        </div>
+        ${warnings.length ? `<div class="result-item"><div class="result-label">Попередження</div><div class="result-value">${warnings.map(escapeHtml).join("<br>")}</div></div>` : ""}
+      `,
+      );
+      showToast("Звіт захисту готовий");
+    } catch (error) {
+      setHtml(
+        "resultContent",
+        `<div class="result-item"><div class="result-value">✕ ${escapeHtml(normalizeError(error))}</div></div>`,
+      );
+      showToast("Не вдалося підготувати звіт захисту");
+    }
+  }
+
+  async function bootstrapRuntimeSheets() {
+    assertAdminAction_("bootstrapRuntime");
+    logToConsole("Створення службових листів журналів...", "info");
+    showStandardResult("Створення службових листів");
+    setHtml(
+      "resultContent",
+      '<div class="result-item"><div class="result-value">Створюю службові листи...</div></div>',
+    );
+    try {
+      const result = await ActionDispatcher.run(
+        "bootstrapRuntime",
+        () => MaintenanceApi.bootstrapRuntimeAndAlertsSheets(),
+        { successMessage: "" },
+      );
+      const success = result && result.success !== false;
+      const sheets = Array.isArray(result?.affectedSheets)
+        ? result.affectedSheets
+        : Array.isArray(result?.data?.affectedSheets)
+          ? result.data.affectedSheets
+          : [];
+      const warnings = Array.isArray(result?.warnings)
+        ? result.warnings
+        : Array.isArray(result?.data?.warnings)
+          ? result.data.warnings
+          : [];
+      const statusLabel = success ? "Успішно" : "Помилка";
+      const statusColor = success
+        ? "var(--success-color)"
+        : "var(--danger-color)";
+      const statusMessage =
+        result?.message ||
+        result?.error ||
+        (success
+          ? "Службові листи створено"
+          : "Не вдалося створити листи");
+      setHtml(
+        "resultContent",
+        `
+        <div class="result-item">
+          <div class="result-label" style="color: ${statusColor};">${escapeHtml(statusLabel)}</div>
+          <div class="result-value">${escapeHtml(statusMessage)}</div>
+        </div>
+        ${sheets.length ? `<div class="result-item"><div class="result-label">Листи</div><div class="result-value">${sheets.map(escapeHtml).join("<br>")}</div></div>` : ""}
+        ${warnings.length ? `<div class="result-item"><div class="result-label">Попередження</div><div class="result-value">${warnings.map(escapeHtml).join("<br>")}</div></div>` : ""}
+      `,
+      );
+      showToast(success ? "Службові листи створено" : "Не вдалося створити службові листи");
+    } catch (error) {
+      setHtml(
+        "resultContent",
+        `<div class="result-item"><div class="result-value">✕ ${escapeHtml(normalizeError(error))}</div></div>`,
+      );
+      showToast("Не вдалося створити службові листи");
+    }
+  }
+
+  async function bootstrapAccessSheet() {
+    assertAdminAction_("bootstrapAccess");
+    logToConsole("Ініціалізація листа доступу...", "info");
+    showStandardResult("Ініціалізація листа доступу");
+    setHtml(
+      "resultContent",
+      '<div class="result-item"><div class="result-value">Ініціалізую лист доступу...</div></div>',
+    );
+    try {
+      const result = await ActionDispatcher.run(
+        "bootstrapAccess",
+        () => MaintenanceApi.bootstrapAccessSheet(),
+        { successMessage: "" },
+      );
+      const success = result && result.success !== false;
+      const warnings = Array.isArray(result?.warnings)
+        ? result.warnings
+        : Array.isArray(result?.data?.warnings)
+          ? result.data.warnings
+          : [];
+      const statusLabel = success ? "Успішно" : "Помилка";
+      const statusColor = success
+        ? "var(--success-color)"
+        : "var(--danger-color)";
+      const statusMessage =
+        result?.message ||
+        result?.error ||
+        (success
+          ? "Лист доступу ініціалізовано"
+          : "Не вдалося ініціалізувати лист доступу");
+      setHtml(
+        "resultContent",
+        `
+        <div class="result-item">
+          <div class="result-label" style="color: ${statusColor};">${escapeHtml(statusLabel)}</div>
+          <div class="result-value">${escapeHtml(statusMessage)}</div>
+        </div>
+        ${warnings.length ? `<div class="result-item"><div class="result-label">Попередження</div><div class="result-value">${warnings.map(escapeHtml).join("<br>")}</div></div>` : ""}
+      `,
+      );
+      showToast(success ? "Лист доступу ініціалізовано" : "Не вдалося ініціалізувати лист доступу");
+    } catch (error) {
+      setHtml(
+        "resultContent",
+        `<div class="result-item"><div class="result-value">✕ ${escapeHtml(normalizeError(error))}</div></div>`,
+      );
+      showToast("Не вдалося ініціалізувати лист доступу");
+    }
+  }
+
+  async function runRegressionTests() {
+    assertAdminAction_("runRegressionTests");
+    logToConsole("Запуск регресійних тестів...", "info");
+    showStandardResult("Регресійні тести");
+    setHtml(
+      "resultContent",
+      '<div class="result-item"><div class="result-value">⏳ Виконую регресійні тести...</div></div>',
+    );
+    try {
+      const result = await ActionDispatcher.run(
+        "runRegressionTests",
+        () => DiagnosticsApi.runRegressionTests({ dryRun: true }),
+        { successMessage: "" },
+      );
+      const report = (result && (result.data || result)) || {};
+      STATE.lastHealthReport = report;
+      const failCount = Number((report.counts && report.counts.failed) || 0);
+      if (typeof renderHealthReport === "function") {
+        setHtml("resultContent", renderHealthReport(report));
+      } else {
+        const statusColor =
+          failCount > 0 ? "var(--danger-color)" : "var(--success-color)";
+        setHtml(
+          "resultContent",
+          `
+          <div class="result-item">
+            <div class="result-label" style="color: ${statusColor};">Результат</div>
+            <div class="result-value">${escapeHtml(result?.message || report.summary || "Регресійні тести завершено")}</div>
+          </div>
+        `,
+        );
+      }
+      showToast(failCount > 0 ? "⚠ Є провалені регресійні тести" : "✓ Регресійні тести пройдено");
+    } catch (error) {
+      setHtml(
+        "resultContent",
+        `<div class="result-item"><div class="result-value">✕ ${escapeHtml(normalizeError(error))}</div></div>`,
+      );
+      showToast("Не вдалося запустити регресійні тести");
+    }
+  }
+
+  async function restartBot() {
+    assertAdminAction_("restartBot");
+    if (
+      !(await showConfirmModal({
+        title: "Перезапуск бота",
+        message:
+          "Повністю перезапустити бота?\n\nБудуть очищені активні маркери та активні операції життєвого циклу.",
+        danger: true,
+      }))
+    )
+      return;
+    logToConsole("Перезапуск бота...", "info");
+    try {
+      const result = await ActionDispatcher.run(
+        "restartBot",
+        () => MaintenanceApi.restartBot(),
+        { successMessage: "" },
+      );
+      if (!result?.success) {
+        showToast("" + (result?.error || "Помилка"));
+        return;
+      }
+      showToast("" + (result.message || "Бот перезапущено"));
+      showStandardResult("Перезапуск бота");
+      setHtml(
+        "resultContent",
+        `
+      <div class="result-item">
+        <div class="result-label" style="color: var(--success-color);">Успішно</div>
+        <div class="result-value">${escapeHtml(result.message || "Бота перезапущено")}</div>
+      </div>
+    `,
+      );
+      setTimeout(() => {
+        window.location.reload();
+      }, 300);
+    } catch (error) {
+      showToast("✕ " + normalizeError(error));
     }
   }
 
@@ -641,6 +1204,8 @@
             <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
               <button class="btn btn-secondary" onclick="SidebarApp.showOperationDetails('${escapeJsString(item.operationId || "")}')">Деталі</button>
               <button class="btn btn-primary" onclick="SidebarApp.runRepair('${escapeJsString(item.operationId || "")}')">Виправити</button>
+              <button class="btn btn-secondary" onclick="SidebarApp.dismissPendingRepair('${escapeJsString(item.operationId || "")}')">Закрити</button>
+              <button class="btn btn-secondary" onclick="SidebarApp.rejectAndRollback('${escapeJsString(item.operationId || "")}')" title="Повернути зміни до стану до операції">Відхилити з відкатом</button>
             </div>
           </div>
         `,
@@ -805,7 +1370,8 @@
     if (
       !(await showConfirmModal({
         title: "Виправлення",
-        message: "Запустити виправлення для цієї операції?",
+        message:
+          "Запустити виправлення? Для завислого «Новий місяць» система спочатку перевірить, чи місяць уже є, і закриє операцію без довгого повтору.",
       }))
     )
       return;
@@ -824,7 +1390,7 @@
       invalidateOperationDetailsCache_(opId);
       if (result?.success) {
         showToast("Виправлення виконано");
-        await showOperationDetails(result.operationId || opId, true);
+        await showPendingRepairs(true);
       } else {
         setHtml(
           "resultContent",
@@ -837,6 +1403,90 @@
         "resultContent",
         `<div class="result-item"><div class="result-value">✕ ${escapeHtml(normalizeError(error))}</div></div>`,
       );
+    }
+  }
+
+  async function dismissPendingRepair(operationId) {
+    assertAdminAction_("runRepair");
+    const opId = String(operationId || "").trim();
+    if (!opId) {
+      showToast("Не знайдено operationId");
+      return;
+    }
+    if (
+      !(await showConfirmModal({
+        title: "Закрити операцію",
+        message:
+          "Закрити без повтору сценарію? Використовуйте, якщо робота вже зроблена.",
+      }))
+    )
+      return;
+    try {
+      const result = await ActionDispatcher.run(
+        "dismissPendingRepair",
+        () => MaintenanceApi.dismissPendingRepair(opId),
+        { successMessage: "" },
+      );
+      invalidatePendingRepairsCache_();
+      invalidateOperationDetailsCache_(opId);
+      if (result?.success) {
+        showToast("Операцію закрито");
+        await showPendingRepairs(true);
+      } else {
+        showToast(
+          "" +
+            (result?.message || result?.error || "Не вдалося закрити операцію"),
+        );
+      }
+    } catch (error) {
+      showToast("" + normalizeError(error));
+    }
+  }
+
+  async function rejectAndRollback(operationId) {
+    assertAdminAction_("runRepair");
+    const opId = String(operationId || "").trim();
+    if (!opId) {
+      showToast("Не знайдено operationId");
+      return;
+    }
+    if (
+      !(await showConfirmModal({
+        title: "Відхилити з відкатом",
+        message:
+          "Відхилити операцію і повернути зміни (для «Новий місяць» — видалити створений аркуш і повернути активний місяць; для перемикання місяця — повернути попередній)?",
+      }))
+    )
+      return;
+    showStandardResult("Відхилення з відкатом");
+    setHtml(
+      "resultContent",
+      '<div class="result-item"><div class="result-value">Відкочую зміни...</div></div>',
+    );
+    try {
+      const result = await ActionDispatcher.run(
+        "rejectAndRollback",
+        () => MaintenanceApi.rejectAndRollback(opId),
+        { successMessage: "" },
+      );
+      invalidatePendingRepairsCache_();
+      invalidateOperationDetailsCache_(opId);
+      if (result?.success) {
+        showToast(result.message || "Операцію відхилено з відкатом");
+        await showPendingRepairs(true);
+      } else {
+        setHtml(
+          "resultContent",
+          `<div class="result-item"><div class="result-value">✕ ${escapeHtml(translateLifecycleText(result?.error || result?.message || "Відкат не вдався"))}</div></div>`,
+        );
+        showToast("Відкат не вдався");
+      }
+    } catch (error) {
+      setHtml(
+        "resultContent",
+        `<div class="result-item"><div class="result-value">✕ ${escapeHtml(normalizeError(error))}</div></div>`,
+      );
+      showToast("" + normalizeError(error));
     }
   }
 </script>

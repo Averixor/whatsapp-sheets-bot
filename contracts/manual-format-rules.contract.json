@@ -90,6 +90,12 @@
     "VacationOptionsWriter.gs": [
       "_writeSchedule_",
       "_writeChecks_"
+    ],
+    "SendPanel.gs": [
+      "ensureSendPanelStructure_"
+    ],
+    "Report_DailyDetailed.gs": [
+      "createDetailedSheet_"
     ]
   },
   "monthlyScheduleCopyPaths": [

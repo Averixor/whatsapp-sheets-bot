@@ -46,6 +46,18 @@ const Stage7Triggers_ = (function () {
         kind: "timeBased",
         description: "Retention cleanup для OPS/ACTIVE/CHECKPOINTS/LOG/AUDIT",
       },
+      accessAuditEdit: {
+        jobName: cfg.JOBS.ACCESS_AUDIT_EDIT,
+        handler: "stage7SecurityAuditOnEdit",
+        kind: "spreadsheetEdit",
+        description: "Сповіщення про підозрілі/заборонені редагування таблиці",
+      },
+      accessAuditChange: {
+        jobName: cfg.JOBS.ACCESS_AUDIT_CHANGE,
+        handler: "stage7SecurityAuditOnChange",
+        kind: "spreadsheetChange",
+        description: "Сповіщення про підозрілі структурні зміни таблиці",
+      },
     });
   }
 
@@ -125,6 +137,16 @@ const Stage7Triggers_ = (function () {
       .timeBased()
       .everyDays(1)
       .atHour(4)
+      .create();
+
+    ScriptApp.newTrigger("stage7SecurityAuditOnEdit")
+      .forSpreadsheet(getWasbSpreadsheet_())
+      .onEdit()
+      .create();
+
+    ScriptApp.newTrigger("stage7SecurityAuditOnChange")
+      .forSpreadsheet(getWasbSpreadsheet_())
+      .onChange()
       .create();
 
     try {
@@ -225,12 +247,13 @@ const Stage7Triggers_ = (function () {
           Object.assign({}, opts, { date: _todayStr_() }),
         );
       case _cfg().JOBS.SCHEDULED_RECONCILIATION:
-        return {
-          success: false,
-          error: "feature_removed",
-          message: "Функцію вимкнено в мінімальному застосунку",
-          result: null,
-        };
+        return Stage7UseCases_.runReconciliation(
+          Object.assign({}, opts, {
+            mode: "report",
+            date: _todayStr_(),
+            dryRun: true,
+          }),
+        );
       case _cfg().JOBS.SCHEDULED_HEALTHCHECK:
         return Stage7UseCases_.runMaintenanceScenario(
           Object.assign({}, opts, { type: "healthCheck", shallow: true }),

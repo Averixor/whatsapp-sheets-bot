@@ -33,7 +33,7 @@ const routing = readRepoFileByBasename(repoRoot, "RoutingRegistry.gs", {
 const sidebar = readRepoFileByBasename(repoRoot, "Sidebar.html", {
   errorPrefix: "verify-month-journal-materialize",
 });
-const guards = readRepoFileByBasename(repoRoot, "Js.Security.Open.html", {
+const securityOpen = readRepoFileByBasename(repoRoot, "Js.Security.Open.html", {
   errorPrefix: "verify-month-journal-materialize",
 });
 const apiClient = readRepoFileByBasename(repoRoot, "Js.Api.html", {
@@ -227,7 +227,16 @@ assert.doesNotMatch(
 assert.doesNotMatch(sidebar, /materializeAllMonthJournals/);
 assert.doesNotMatch(resultsUi, /materializeAllMonthJournals/);
 
-assert.match(guards, /assertActionAccess_/);
+assert.match(
+  securityOpen,
+  /async function assertActionAccess_/,
+  "open-access security shim must expose assertActionAccess_",
+);
+assert.match(
+  securityOpen,
+  /return true/,
+  "open-access assertActionAccess_ must allow sidebar journal actions",
+);
 assert.match(
   apiClient,
   new RegExp(escapeRegExp(contract.sidebar.action)),

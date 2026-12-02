@@ -239,6 +239,109 @@ function _systemStatusProbeVacationConflicts_() {
   });
 }
 
+function _systemStatusClassifyInventory_(data) {
+  var source = data && typeof data === "object" ? data : {};
+  var reasons = [];
+  var status = "healthy";
+  if (!source.configured) {
+    status = "attention";
+    reasons.push("not_configured");
+  }
+  if (!source.available) {
+    status = status === "attention" ? "attention" : "unavailable";
+    reasons.push("source_unavailable");
+  }
+  if (source.stale) {
+    status = status === "unavailable" ? status : "attention";
+    reasons.push("stale_index");
+  }
+  if (Number(source.incompletePastMonths || 0) > 0 || Number(source.missingFiles || 0) > 0) {
+    status = status === "unavailable" ? status : "attention";
+    reasons.push("incomplete_history");
+  }
+  if (Number(source.duplicateFiles || 0) > 0 && status === "healthy") status = "attention";
+  var hasScanEvidence = source.scanTruncated === true || source.scanTruncated === false;
+  if (source.scanTruncated === true) {
+    if (status !== "unavailable") status = "attention";
+    reasons.push("scan_truncated");
+  } else if (!hasScanEvidence) {
+    if (status !== "unavailable") status = "attention";
+    reasons.push("scan_evidence_unknown");
+  }
+  return {
+    status: status,
+    freshness: !hasScanEvidence
+      ? "unknown"
+      : source.stale
+        ? "stale"
+        : source.lastSyncedAt
+          ? "current"
+          : "unknown",
+    reasonCodes: reasons,
+    metrics: {
+      completePastMonths: source.completePastMonths || 0,
+      incompletePastMonths: source.incompletePastMonths || 0,
+      missingFiles: source.missingFiles || 0,
+      duplicateFiles: source.duplicateFiles || 0,
+      lastSyncedAt: source.lastSyncedAt || "",
+    },
+  };
+}
+
+function _systemStatusProbeInventory_() {
+  return _systemStatusRunProbe_("inventory_reconciliation", "inventory_reconciliation", function () {
+    if (
+      typeof InventoryReconciliation_ !== "object" ||
+      !InventoryReconciliation_ ||
+      typeof InventoryReconciliation_.getReadOnlyStatus !== "function"
+    ) {
+      throw new Error("inventory read-only helper unavailable");
+    }
+    return Object.assign(
+      _systemStatusClassifyInventory_(InventoryReconciliation_.getReadOnlyStatus()),
+      { actionIds: ["open_inventory_reconciliation"], retryable: true },
+    );
+  });
+}
+
+function _systemStatusClassifyTemporaryProperty_(data) {
+  var source = data && typeof data === "object" ? data : {};
+  if (!source.exists || !source.modern) {
+    return {
+      status: source.exists ? "attention" : "unavailable",
+      freshness: "unknown",
+      reasonCodes: [source.exists ? "schema_issues" : "source_unavailable"],
+      metrics: { outstandingRecords: 0, persons: 0 },
+    };
+  }
+  var outstanding = Number(source.outstandingRecords || 0);
+  return {
+    status: outstanding > 0 ? "attention" : "healthy",
+    freshness: "not_applicable",
+    reasonCodes: outstanding > 0 ? ["outstanding_items"] : [],
+    metrics: {
+      outstandingRecords: outstanding,
+      persons: source.persons || 0,
+    },
+  };
+}
+
+function _systemStatusProbeTemporaryProperty_() {
+  return _systemStatusRunProbe_("temporary_property", "temporary_property", function () {
+    if (
+      typeof TemporaryPropertyRegister_ !== "object" ||
+      !TemporaryPropertyRegister_ ||
+      typeof TemporaryPropertyRegister_.getReadOnlyStatus !== "function"
+    ) {
+      throw new Error("temporary property read-only helper unavailable");
+    }
+    return Object.assign(
+      _systemStatusClassifyTemporaryProperty_(TemporaryPropertyRegister_.getReadOnlyStatus()),
+      { retryable: true },
+    );
+  });
+}
+
 function _systemStatusSummarizeManagedTriggers_(definitions, triggers, compatibilityPolicy) {
   var expected = (Array.isArray(definitions) ? definitions : []).map(function (item) {
     return String((item && item.handler) || "");
@@ -454,12 +557,16 @@ const SystemStatusProbes_ = Object.freeze({
   keyData: _systemStatusProbeKeyData_,
   currentMonthJournal: _systemStatusProbeCurrentMonthJournal_,
   vacationConflicts: _systemStatusProbeVacationConflicts_,
+  inventoryReconciliation: _systemStatusProbeInventory_,
+  temporaryProperty: _systemStatusProbeTemporaryProperty_,
   managedTriggers: _systemStatusProbeManagedTriggers_,
   launchSettings: _systemStatusProbeLaunchSettings_,
   accessDataQuality: _systemStatusProbeAccessDataQuality_,
   runSafelyForTests: _systemStatusRunProbe_,
   mergeKeyDataForTests: _systemStatusMergeKeyData_,
   summarizeVacationSignalsForTests: _systemStatusSummarizeVacationSignals_,
+  classifyInventoryForTests: _systemStatusClassifyInventory_,
+  classifyTemporaryPropertyForTests: _systemStatusClassifyTemporaryProperty_,
   summarizeManagedTriggersForTests: _systemStatusSummarizeManagedTriggers_,
   summarizeRequiredSettingsForTests: _systemStatusSummarizeRequiredSettings_,
   summarizeAccessDiagnosticsForTests: _systemStatusSummarizeAccessDiagnostics_,

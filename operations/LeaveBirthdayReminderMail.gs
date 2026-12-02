@@ -114,7 +114,7 @@ function _lbrBuildDigestBody_(dateLabel, vacations, birthdays) {
 
   lines.push(
     "—",
-    "Це автоматичний дайджест WASB.",
+    "Це автоматичний дайджест WASB. WhatsApp-повідомлення відкривайте за посиланнями або через панель WASB.",
   );
   return lines.join("\n");
 }

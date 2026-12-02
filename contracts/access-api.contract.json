@@ -17,15 +17,50 @@
     "apiStage7ReportClientAccessSignal",
     "apiStage7GetMonthsList",
     "apiStage7GetSidebarData",
+    "apiGenerateSendPanelForDate",
+    "apiGenerateSendPanelForRange",
+    "apiStage7GetSendPanelData",
+    "apiStage7GetPhoneDirectory",
+    "apiStage7GetCarsRegister",
+    "apiStage7GetWeaponsRegister",
+    "apiStage7GetExpenseRegister",
+    "apiStage7GetAircraftSerials",
+    "apiStage7GetInventoryReconciliation",
+    "apiStage7SyncInventoryReconciliation",
+    "apiStage7SetInventoryReconciliationFolder",
+    "apiStage7GetSelectedInventoryReconciliation",
+    "apiMarkPanelRowsAsPending",
+    "apiMarkPanelRowsAsSent",
+    "apiMarkPanelRowsAsSentFast",
+    "apiMarkPanelRowsAsUnsent",
+    "apiSendPendingRows",
+    "apiBuildDaySummary",
+    "apiBuildDetailedSummary",
+    "apiOpenPersonCard",
     "apiCheckVacationsAndBirthdays",
     "apiStage7SwitchBotToMonth",
     "apiStage7CreateNextMonth",
+    "apiRunReconciliation",
+    "apiPreviewSelectionMessage",
+    "apiPreviewMultipleMessages",
+    "apiPreviewGroupedMessages",
+    "apiPrepareRangeMessages",
+    "apiBuildCommanderSummaryPreview",
+    "apiBuildCommanderSummaryLink",
+    "apiLogPreparedMessages",
+    "apiRunSelectionDiagnostics",
     "apiStage7ClearCache",
     "apiStage7ClearLog",
     "apiStage7ClearPhoneCache",
     "apiStage7MaterializeComputedData",
     "apiStage7MaterializeMonthJournal",
     "apiStage7MaterializeAllMonthJournals",
+    "apiStage7SetupTemporaryPropertyRegister",
+    "apiStage7RefreshTemporaryPropertyRegister",
+    "apiStage7RestartBot",
+    "apiStage7SetupVacationTriggers",
+    "apiStage7CleanupDuplicateTriggers",
+    "apiStage7DebugPhones",
     "apiStage7BuildBirthdayLink",
     "apiRunStage7MaintenanceScenario",
     "apiInstallStage7Jobs",
@@ -53,6 +88,7 @@
     "apiStage7ReportAccessViolation",
     "apiStage7NormalizeAccessSheetFormatting",
     "apiStage7BootstrapAccessSheet",
+    "apiStage7ApplyProtections",
     "apiStage7RepairSystemSheets",
     "apiStage7NormalizeAllSheetHeadersToEnglish",
     "apiStage7BootstrapRuntimeAndAlertsSheets",
@@ -65,12 +101,15 @@
     "apiBeginExternalSpreadsheetMigration",
     "apiPreviewExternalSpreadsheetMigration",
     "apiApplyExternalSpreadsheetMigration",
-    "apiFinalizeExternalSpreadsheetMigration"
+    "apiFinalizeExternalSpreadsheetMigration",
+    "apiStage7DismissPendingRepair",
+    "apiStage7RejectAndRollback"
   ],
   "requiredGovernanceEndpoints": [
     "apiStage7ListPersonnelCallsigns",
     "apiStage7BuildBirthdayLink",
     "apiStage7BootstrapSidebar",
+    "apiMarkPanelRowsAsSentFast",
     "apiLoadCalendarDay",
     "apiStage7QuickHealthCheck",
     "apiScanManualFormatRules",
@@ -95,16 +134,47 @@
     "viewer": [
       "apiStage7ListPersonnelCallsigns",
       "apiStage7GetSidebarData",
+      "apiOpenPersonCard",
+      "apiPreviewSelectionMessage",
+      "apiPreviewMultipleMessages",
+      "apiPreviewGroupedMessages",
       "apiStage7BuildBirthdayLink",
       "apiLoadCalendarDay"
     ],
-    "operator": [],
+    "operator": [
+      "apiBuildDaySummary",
+      "apiBuildDetailedSummary",
+      "apiBuildCommanderSummaryPreview",
+      "apiLogPreparedMessages"
+    ],
     "maintainer": [
+      "apiGenerateSendPanelForDate",
+      "apiGenerateSendPanelForRange",
+      "apiStage7GetSendPanelData",
+      "apiStage7GetPhoneDirectory",
+      "apiStage7GetCarsRegister",
+      "apiStage7GetWeaponsRegister",
+      "apiStage7GetExpenseRegister",
+      "apiStage7GetAircraftSerials",
+      "apiStage7GetInventoryReconciliation",
+      "apiStage7SyncInventoryReconciliation",
+      "apiStage7GetSelectedInventoryReconciliation",
+      "apiMarkPanelRowsAsPending",
+      "apiMarkPanelRowsAsSent",
+      "apiMarkPanelRowsAsSentFast",
+      "apiMarkPanelRowsAsUnsent",
+      "apiSendPendingRows",
       "apiStage7SwitchBotToMonth",
       "apiStage7CreateNextMonth",
+      "apiRunReconciliation",
+      "apiPrepareRangeMessages",
+      "apiBuildCommanderSummaryLink",
+      "apiRunSelectionDiagnostics",
+      "apiStage7DebugPhones",
       "apiStage7MaterializeComputedData",
       "apiStage7MaterializeMonthJournal",
       "apiStage7MaterializeAllMonthJournals",
+      "apiStage7RefreshTemporaryPropertyRegister",
       "apiStage7QuickHealthCheck",
       "apiStage7HealthCheck",
       "apiRunStage7Diagnostics",
@@ -124,19 +194,25 @@
       "apiStage7NormalizeAccessSheetFormatting",
       "apiStage7BootstrapAccessSheet",
       "apiStage7RepairSystemSheets",
-      "apiStage7BootstrapRuntimeAndAlertsSheets"
+      "apiStage7BootstrapRuntimeAndAlertsSheets",
+      "apiStage7SetupTemporaryPropertyRegister"
     ],
     "sysadmin": [
       "apiStage7ClearCache",
       "apiStage7ClearPhoneCache",
+      "apiStage7RestartBot",
+      "apiStage7SetupVacationTriggers",
+      "apiStage7CleanupDuplicateTriggers",
       "apiInstallStage7Jobs",
       "apiListStage7Jobs",
       "apiRunStage7Job",
       "apiStage7RunRepair",
       "apiStage7RunLifecycleRetentionCleanup",
       "apiStage7ReportAccessViolation",
+      "apiStage7ApplyProtections",
       "apiStage7NormalizeAllSheetHeadersToEnglish",
       "apiExportAdoptedFormatRules",
+      "apiStage7SetInventoryReconciliationFolder",
       "apiGetExternalSpreadsheetMigrationStatus",
       "apiGetExternalStorageMode",
       "apiBeginExternalSpreadsheetMigration",
@@ -145,11 +221,16 @@
       "apiFinalizeExternalSpreadsheetMigration"
     ]
   },
-  "rolePolicyOverrides": {},
+  "rolePolicyOverrides": {
+    "apiOpenPersonCard": "viewer-own-or-operator",
+    "apiLogPreparedMessages": "maintainer-for-range"
+  },
   "defaultProtectedEndpointGuard": "_stage7AssertRole_(\"{minRole}\"",
   "guardOverrides": {
     "apiStage7ListPersonnelCallsigns": "_stage7AssertCanViewSidebarPersonnel_(",
     "apiStage7GetSidebarData": "_stage7AssertCanViewSidebarPersonnel_(",
+    "apiOpenPersonCard": "AccessEnforcement_.assertCanOpenPersonCard(",
+    "apiLogPreparedMessages": "_stage7AssertRole_(requiredRole",
     "apiStage7ReportAccessViolation": "_stage7HasRoleAtLeastSilent_(\"sysadmin\")",
     "apiStage7NormalizeAccessSheetFormatting": "roleOrder.admin",
     "apiStage7BootstrapRuntimeAndAlertsSheets": "_ssbAssertAdminAccess_(",
@@ -169,6 +250,8 @@
   },
   "requiredRoutingEndpoints": [
     "apiStage7BootstrapSidebar",
+    "apiMarkPanelRowsAsPending",
+    "apiMarkPanelRowsAsSentFast",
     "apiLoadCalendarDay",
     "apiStage7QuickHealthCheck"
   ],
@@ -178,7 +261,27 @@
       "reason": "internal response helper; trailing underscore marks non-public API"
     },
     {
+      "name": "apiBuildSendPanelFast",
+      "reason": "legacy/manual fast-path wrapper; not client-reachable"
+    },
+    {
+      "name": "apiGenerateSendPanelForDateFast",
+      "reason": "legacy/manual fast-path wrapper; not client-reachable"
+    },
+    {
+      "name": "apiResetAllSentFast",
+      "reason": "legacy/manual fast-path wrapper; not client-reachable"
+    },
+    {
+      "name": "apiMarkRowSentFast",
+      "reason": "legacy/manual fast-path wrapper; not client-reachable"
+    },
+    {
       "name": "apiRunStage7JobDailyVacationsAndBirthdaysManual",
+      "reason": "GAS-editor manual wrapper; delegates to guarded apiRunStage7Job"
+    },
+    {
+      "name": "apiRunStage7JobScheduledReconciliationManual",
       "reason": "GAS-editor manual wrapper; delegates to guarded apiRunStage7Job"
     },
     {
@@ -208,6 +311,14 @@
     {
       "name": "apiStage7ReissueOwnerTemporaryPasswordManual",
       "reason": "GAS-editor manual wrapper for owner ACCESS temporary password reissue; not client-reachable"
+    },
+    {
+      "name": "apiSetupTemporaryPropertyRegister",
+      "reason": "GAS-editor one-time setup/migration alias; sidebar uses apiStage7SetupTemporaryPropertyRegister"
+    },
+    {
+      "name": "apiRefreshTemporaryPropertyRegister",
+      "reason": "GAS-editor refresh alias; sidebar uses apiStage7RefreshTemporaryPropertyRegister"
     },
     {
       "name": "apiSetExternalStorageMode",

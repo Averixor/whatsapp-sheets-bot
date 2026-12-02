@@ -1,5 +1,4 @@
 {
-  "json.schemaDownload.enable": true,
   "debug.javascript.autoAttachFilter": "disabled",
   "html.validate.scripts": false,
   "html.validate.styles": false,

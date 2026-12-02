@@ -17,6 +17,8 @@
   var PANEL_UNSENT_STATUS = "✘";
   var PANEL_SENT_STATUS = "__deprecated_sent_status__";
   var PANEL_ERROR_PREFIX = "✕";
+  var WA_SENDER_TARGET = "WA_SENDER_WINDOW";
+
   /** Позивні з аркуша PERSONNEL (заповнюється при bootstrap сайдбару). */
   var PERSONNEL_CALLSIGNS = [];
 
@@ -76,8 +78,11 @@
 
     sendingInterval: null,
     _sendingCancelled: false,
+    waSenderWindow: null,
+    waSenderWindowName: "WA_SENDER_WINDOW",
     _panelSingleSendLock: false,
     _panelBatchSendLock: false,
+    _linkOpenGuard: { url: "", openedAt: 0 },
 
     consoleInitialized: false,
     consoleFilter: "all",
@@ -296,9 +301,6 @@
     return normalized;
   }
 
-  /** Flip on canary, then production — PR3 transport rollout. */
-  var USE_NEW_API_PATH = true;
-
   function _traceId_() {
     return "c-" + Date.now() + "-" + Math.floor(Math.random() * 10000);
   }
@@ -310,7 +312,6 @@
           area: "Js.Core",
           caller: caller || "unknown",
           fnName: fnName,
-          useNewApiPath: USE_NEW_API_PATH,
           ok: ok !== false,
           traceId: _traceId_(),
           err: errMsg || null,
@@ -321,51 +322,16 @@
 
   function _apiTransport_(fnName, args, caller) {
     var safeArgs = Array.isArray(args) ? args : [];
-    if (USE_NEW_API_PATH) {
-      return Api.run
-        .apply(Api, [fnName].concat(safeArgs))
-        .then(function (result) {
-          _logBridgeTelemetry_(
-            fnName,
-            caller,
-            !(result && result.success === false),
-          );
-          return result;
-        });
-    }
-
-    return new Promise(function (resolve, reject) {
-      try {
-        var runner = google.script.run
-          .withSuccessHandler(function (result) {
-            var normalized = normalizeApiResponse(result, { method: fnName });
-            _logBridgeTelemetry_(
-              fnName,
-              caller,
-              !(normalized && normalized.success === false),
-            );
-            resolve(normalized);
-          })
-          .withFailureHandler(function (err) {
-            var msg = normalizeError(err);
-            _logBridgeTelemetry_(fnName, caller, false, msg);
-            reject(msg);
-          });
-
-        if (typeof runner[fnName] !== "function") {
-          var missing = 'Метод "' + fnName + '" не знайдено';
-          _logBridgeTelemetry_(fnName, caller, false, missing);
-          reject(missing);
-          return;
-        }
-
-        runner[fnName].apply(runner, safeArgs);
-      } catch (err) {
-        var transportErr = normalizeError(err);
-        _logBridgeTelemetry_(fnName, caller, false, transportErr);
-        reject(transportErr);
-      }
-    });
+    return Api.run
+      .apply(Api, [fnName].concat(safeArgs))
+      .then(function (result) {
+        _logBridgeTelemetry_(
+          fnName,
+          caller,
+          !(result && result.success === false),
+        );
+        return result;
+      });
   }
 
   function runServerMethod_(fnName, args, caller) {
@@ -446,6 +412,8 @@
     apiStage7MaterializeComputedData: 120000,
     apiStage7MaterializeMonthJournal: 90000,
     apiStage7MaterializeAllMonthJournals: 180000,
+    apiStage7SetupTemporaryPropertyRegister: 120000,
+    apiStage7RefreshTemporaryPropertyRegister: 90000,
     apiStage7RunAllTestsChunk: 120000,
     apiStage7QuickHealthCheck: 60000,
     apiPreviewExternalSpreadsheetMigration: 120000,

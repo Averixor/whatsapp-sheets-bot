@@ -560,51 +560,43 @@ const WorkflowOrchestrator_ = (function() {
         });
       }
 
-      if (
-        stage7GetFeatureFlag_('auditTrail', true) &&
-        typeof Stage7AuditTrail_ === 'object' &&
-        Stage7AuditTrail_
-      ) {
-        if (typeof Stage7AuditTrail_.record === 'function') {
-          Stage7AuditTrail_.record({
-            timestamp: new Date(),
-            operationId: operationId,
-            scenario: lifecycleScenario,
-            level: execution.partial ? 'WARN' : 'AUDIT',
-            status: execution.success === false ? 'ERROR' : (execution.partial ? 'PARTIAL' : 'SUCCESS'),
-            initiator: payload.initiator || (payload.trigger ? 'trigger' : 'manual'),
-            dryRun: dryRun,
-            partial: !!execution.partial,
-            affectedSheets: meta.affectedSheets,
-            affectedEntities: meta.affectedEntities,
-            appliedChangesCount: meta.appliedChangesCount,
-            skippedChangesCount: meta.skippedChangesCount,
-            warnings: normalizeWorkflowWarnings_(warnings),
-            payload: payload,
-            before: beforeState,
-            after: execution.result,
-            changes: execution.changes,
-            diagnostics: diagnostics,
-            message: response.message,
-            error: null,
-            context: context
-          }, {
-            documentLockHeld: !!lock
-          });
-        }
+      if (stage7GetFeatureFlag_('auditTrail', true)) {
+        Stage7AuditTrail_.record({
+          timestamp: new Date(),
+          operationId: operationId,
+          scenario: lifecycleScenario,
+          level: execution.partial ? 'WARN' : 'AUDIT',
+          status: execution.success === false ? 'ERROR' : (execution.partial ? 'PARTIAL' : 'SUCCESS'),
+          initiator: payload.initiator || (payload.trigger ? 'trigger' : 'manual'),
+          dryRun: dryRun,
+          partial: !!execution.partial,
+          affectedSheets: meta.affectedSheets,
+          affectedEntities: meta.affectedEntities,
+          appliedChangesCount: meta.appliedChangesCount,
+          skippedChangesCount: meta.skippedChangesCount,
+          warnings: normalizeWorkflowWarnings_(warnings),
+          payload: payload,
+          before: beforeState,
+          after: execution.result,
+          changes: execution.changes,
+          diagnostics: diagnostics,
+          message: response.message,
+          error: null,
+          context: context
+        }, {
+          documentLockHeld: !!lock
+        });
 
-        if (typeof Stage7AuditTrail_.writeCompactLegacyLog === 'function') {
-          Stage7AuditTrail_.writeCompactLegacyLog({
-            timestamp: new Date(),
-            operationId: operationId,
-            scenario: lifecycleScenario,
-            level: execution.partial ? 'WARN' : 'AUDIT',
-            affectedSheets: meta.affectedSheets,
-            affectedEntities: meta.affectedEntities,
-            message: response.message,
-            context: context
-          });
-        }
+        Stage7AuditTrail_.writeCompactLegacyLog({
+          timestamp: new Date(),
+          operationId: operationId,
+          scenario: lifecycleScenario,
+          level: execution.partial ? 'WARN' : 'AUDIT',
+          affectedSheets: meta.affectedSheets,
+          affectedEntities: meta.affectedEntities,
+          message: response.message,
+          context: context
+        });
       }
 
       if (typeof useCaseTraceEnd_ === 'function') {
@@ -677,51 +669,43 @@ const WorkflowOrchestrator_ = (function() {
         warnings
       );
 
-      if (
-        stage7GetFeatureFlag_('auditTrail', true) &&
-        typeof Stage7AuditTrail_ === 'object' &&
-        Stage7AuditTrail_
-      ) {
-        if (typeof Stage7AuditTrail_.record === 'function') {
-          Stage7AuditTrail_.record({
-            timestamp: new Date(),
-            operationId: operationId,
-            scenario: rawScenario,
-            level: 'ERROR',
-            status: 'ERROR',
-            initiator: payload.initiator || (payload.trigger ? 'trigger' : 'manual'),
-            dryRun: dryRun,
-            partial: false,
-            affectedSheets: [],
-            affectedEntities: [],
-            appliedChangesCount: 0,
-            skippedChangesCount: 0,
-            warnings: normalizeWorkflowWarnings_(warnings),
-            payload: payload,
-            before: beforeState,
-            after: null,
-            changes: [],
-            diagnostics: diagnostics,
-            message: '',
-            error: response.error,
-            context: context
-          }, {
-            documentLockHeld: !!lock
-          });
-        }
+      if (stage7GetFeatureFlag_('auditTrail', true)) {
+        Stage7AuditTrail_.record({
+          timestamp: new Date(),
+          operationId: operationId,
+          scenario: rawScenario,
+          level: 'ERROR',
+          status: 'ERROR',
+          initiator: payload.initiator || (payload.trigger ? 'trigger' : 'manual'),
+          dryRun: dryRun,
+          partial: false,
+          affectedSheets: [],
+          affectedEntities: [],
+          appliedChangesCount: 0,
+          skippedChangesCount: 0,
+          warnings: normalizeWorkflowWarnings_(warnings),
+          payload: payload,
+          before: beforeState,
+          after: null,
+          changes: [],
+          diagnostics: diagnostics,
+          message: '',
+          error: response.error,
+          context: context
+        }, {
+          documentLockHeld: !!lock
+        });
 
-        if (typeof Stage7AuditTrail_.writeCompactLegacyLog === 'function') {
-          Stage7AuditTrail_.writeCompactLegacyLog({
-            timestamp: new Date(),
-            operationId: operationId,
-            scenario: rawScenario,
-            level: 'ERROR',
-            affectedSheets: [],
-            affectedEntities: [],
-            message: response.error,
-            context: context
-          });
-        }
+        Stage7AuditTrail_.writeCompactLegacyLog({
+          timestamp: new Date(),
+          operationId: operationId,
+          scenario: rawScenario,
+          level: 'ERROR',
+          affectedSheets: [],
+          affectedEntities: [],
+          message: response.error,
+          context: context
+        });
       }
 
       return response;

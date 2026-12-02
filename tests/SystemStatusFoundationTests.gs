@@ -25,6 +25,14 @@ function _systemStatusTestPush_(report, name, callback) {
   }
 }
 
+function _systemStatusTestTempRow_(callsign, issued, returned) {
+  var row = Array(TemporaryPropertyRegister_.HEADERS.length).fill("");
+  row[TemporaryPropertyRegister_.COL.CALLSIGN - 1] = callsign;
+  row[TemporaryPropertyRegister_.COL.ISSUED_QTY - 1] = issued;
+  row[TemporaryPropertyRegister_.COL.RETURNED_QTY - 1] = returned;
+  return row;
+}
+
 function runSystemStatusFoundationTests_() {
   var report = { ok: true, checks: [] };
 
@@ -65,7 +73,7 @@ function runSystemStatusFoundationTests_() {
         phoneRecords: 3,
         rawPhone: "+380661234567",
       },
-      actionIds: ["materialize_computed_data"],
+      actionIds: ["materialize_computed_data", "open_inventory_reconciliation"],
       retryable: true,
       rawException: "secret failure",
       accessRows: [{ email: "private@example.invalid" }],
@@ -79,6 +87,7 @@ function runSystemStatusFoundationTests_() {
       "+380661234567",
       "secret failure",
       "private@example.invalid",
+      "open_inventory_reconciliation",
     ].forEach(function (forbidden) {
       _systemStatusTestAssert_(serialized.indexOf(forbidden) === -1, "Mapper leaked " + forbidden);
     });
@@ -96,7 +105,7 @@ function runSystemStatusFoundationTests_() {
   _systemStatusTestPush_(report, "partial failure stays local", function () {
     var failed = SystemStatusProbes_.runSafelyForTests(
       "failed_probe",
-      "managed_triggers",
+      "temporary_property",
       function () {
         throw new Error("raw private exception");
       },
@@ -114,7 +123,7 @@ function runSystemStatusFoundationTests_() {
         { id: "launch_settings", status: "critical", freshness: "not_applicable" },
       ],
     });
-    _systemStatusTestEqual_(snapshot.sections.length, 6);
+    _systemStatusTestEqual_(snapshot.sections.length, 8);
     _systemStatusTestEqual_(snapshot.overall, "critical");
   });
 
@@ -122,9 +131,9 @@ function runSystemStatusFoundationTests_() {
     var partial = SystemStatusFoundation_.mapSnapshot({
       sections: [{ id: "key_data", status: "healthy", freshness: "current" }],
     });
-    _systemStatusTestEqual_(partial.sections.length, 6);
+    _systemStatusTestEqual_(partial.sections.length, 8);
     _systemStatusTestEqual_(partial.overall, "attention");
-    _systemStatusTestEqual_(partial.summary.unavailable, 5);
+    _systemStatusTestEqual_(partial.summary.unavailable, 7);
 
     var duplicate = SystemStatusFoundation_.mapSnapshot({
       sections: [
@@ -253,7 +262,16 @@ function runSystemStatusFoundationTests_() {
     });
   });
 
-  
+  _systemStatusTestPush_(report, "temporary property positive balance", function () {
+    var result = TemporaryPropertyRegister_.summarizeOutstandingRowsForTests([
+      _systemStatusTestTempRow_("Альфа", 2, 0),
+      _systemStatusTestTempRow_("Альфа", 1, 1),
+      _systemStatusTestTempRow_("Бета", 3, 2),
+      _systemStatusTestTempRow_("Гамма", 0, 0),
+    ]);
+    _systemStatusTestEqual_(result.outstandingRecords, 2);
+    _systemStatusTestEqual_(result.persons, 2);
+  });
 
   _systemStatusTestPush_(report, "managed and legacy trigger duplicates", function () {
     var definitions = [{ handler: "stage7JobOne" }, { handler: "stage7JobTwo" }];
@@ -397,9 +415,53 @@ function runSystemStatusFoundationTests_() {
     });
   });
 
-  
+  _systemStatusTestPush_(report, "inventory missing prerequisite is attention", function () {
+    var result = SystemStatusProbes_.classifyInventoryForTests({
+      available: true,
+      configured: false,
+      stale: true,
+      incompletePastMonths: 0,
+      missingFiles: 0,
+      duplicateFiles: 0,
+    });
+    _systemStatusTestEqual_(result.status, "attention");
+    _systemStatusTestAssert_(result.reasonCodes.indexOf("not_configured") !== -1);
+    _systemStatusTestEqual_(result.freshness, "unknown");
+    _systemStatusTestAssert_(result.reasonCodes.indexOf("scan_evidence_unknown") !== -1);
+  });
 
-  
+  _systemStatusTestPush_(report, "inventory truncation and sync evidence", function () {
+    var truncated = SystemStatusProbes_.classifyInventoryForTests({
+      available: true,
+      configured: true,
+      scanTruncated: true,
+      lastSyncedAt: "2026-07-31T09:00:00.000Z",
+    });
+    _systemStatusTestEqual_(truncated.status, "attention");
+    _systemStatusTestAssert_(truncated.reasonCodes.indexOf("scan_truncated") !== -1);
+
+    var complete = SystemStatusProbes_.classifyInventoryForTests({
+      available: true,
+      configured: true,
+      scanTruncated: false,
+      lastSyncedAt: "2026-07-31T09:00:00.000Z",
+    });
+    _systemStatusTestEqual_(complete.status, "healthy");
+    _systemStatusTestEqual_(complete.freshness, "current");
+    var mapped = SystemStatusFoundation_.mapSection({
+      id: "inventory_reconciliation",
+      status: complete.status,
+      freshness: complete.freshness,
+      metrics: complete.metrics,
+    });
+    _systemStatusTestAssert_(
+      mapped.metrics.some(function (metric) {
+        return metric.label === "Остання синхронізація" &&
+          metric.value === "2026-07-31T09:00:00.000Z";
+      }),
+      "Inventory lastSyncedAt was not mapped",
+    );
+  });
 
   _systemStatusTestPush_(report, "journal freshness remains SS-2 unavailable", function () {
     var result = SystemStatusProbes_.currentMonthJournal();
@@ -411,6 +473,8 @@ function runSystemStatusFoundationTests_() {
     _systemStatusTestAssert_(
       typeof SystemStatusProbes_ === "object" &&
         typeof SystemStatusProbes_.keyData === "function" &&
+        typeof SystemStatusProbes_.inventoryReconciliation === "function" &&
+        typeof SystemStatusProbes_.temporaryProperty === "function" &&
         typeof SystemStatusProbes_.managedTriggers === "function",
       "required probes missing",
     );

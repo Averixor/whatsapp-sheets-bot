@@ -9,6 +9,14 @@
     },
   };
 
+  if (typeof STATE.panelRefreshSeq !== "number") STATE.panelRefreshSeq = 0;
+  if (typeof STATE.panelRefreshInProgress !== "boolean")
+    STATE.panelRefreshInProgress = false;
+  if (!Array.isArray(STATE.lastNonEmptyPanelData))
+    STATE.lastNonEmptyPanelData = [];
+  if (typeof STATE.lastPanelDataUpdatedAt !== "number")
+    STATE.lastPanelDataUpdatedAt = 0;
+
   var LoaderService = {
     show: () => showLoading(),
     hide: () => hideLoading(),
@@ -58,6 +66,18 @@
             });
             updateMonthBadge(monthsResult.current || STATE.currentMonth);
           }
+        } catch (_) {}
+      }
+
+      if (refresh.includes("panel")) {
+        try {
+          await refreshSendPanelDataFromServer({
+            silent: true,
+            preserveNonEmpty: true,
+            retries: 2,
+            retryDelayMs: 450,
+            reason: "RenderCoordinator.sync",
+          });
         } catch (_) {}
       }
 
@@ -140,18 +160,301 @@
     }
   }
 
+  function clonePanelRows_(rows) {
+    return Array.isArray(rows)
+      ? rows.map((item) =>
+          item && typeof item === "object" ? Object.assign({}, item) : item,
+        )
+      : [];
+  }
+
+  function setCurrentPanelData(panelData, options = {}) {
+    const rows = clonePanelRows_(panelData);
+    const preserveLastNonEmpty = options.preserveLastNonEmpty !== false;
+
+    STATE.currentPanelData = rows;
+
+    if (preserveLastNonEmpty && rows.length > 0) {
+      STATE.lastNonEmptyPanelData = clonePanelRows_(rows);
+      STATE.lastPanelDataUpdatedAt = Date.now();
+    }
+
+    updateSendUnsentButtonState();
+    return STATE.currentPanelData;
+  }
+
+  async function ensurePanelDataLoadedFromServer(options = {}) {
+    const opts = Object.assign(
+      {
+        silent: true,
+        preserveNonEmpty: false,
+        retries: 2,
+        retryDelayMs: 450,
+        reason: "ensure-panel-data",
+      },
+      options || {},
+    );
+
+    const currentRows = Array.isArray(STATE.currentPanelData)
+      ? STATE.currentPanelData
+      : [];
+    if (currentRows.length > 0 && !opts.force) return currentRows;
+
+    const result = await refreshSendPanelDataFromServer(opts);
+    if (result?.success) {
+      return Array.isArray(STATE.currentPanelData)
+        ? STATE.currentPanelData
+        : [];
+    }
+
+    throw new Error(result?.error || "Не вдалося оновити панель надсилання");
+  }
+
+  function getReadyPanelItems(panelData = STATE.currentPanelData) {
+    const data = Array.isArray(panelData) ? panelData : [];
+    return data.filter(
+      (item) =>
+        item && item.link && !item.sent && item.status === PANEL_READY_STATUS,
+    );
+  }
+
+  function getPanelErrorItems(panelData = STATE.currentPanelData) {
+    const data = Array.isArray(panelData) ? panelData : [];
+    return data.filter((item) => item && item.status !== PANEL_READY_STATUS);
+  }
+
+  function updateSendUnsentButtonState() {
+    const sendBtn = $id("sendUnsentBtn");
+    if (!sendBtn) return;
+
+    const panelData = Array.isArray(STATE.currentPanelData)
+      ? STATE.currentPanelData
+      : [];
+    if (!panelData.length) {
+      sendBtn.disabled = false;
+      sendBtn.title = "Оновити панель надсилання або створити панель";
+      return;
+    }
+
+    const unsentCount = getReadyPanelItems(panelData).length;
+    sendBtn.disabled = unsentCount === 0;
+    sendBtn.title =
+      unsentCount > 0
+        ? `Відправити ${unsentCount} повідомлень`
+        : "Немає невідправлених";
+  }
+
+  function waitMs_(ms) {
+    return new Promise((resolve) =>
+      setTimeout(resolve, Math.max(0, Number(ms || 0))),
+    );
+  }
+
+  async function refreshSendPanelDataFromServer(options = {}) {
+    const {
+      silent = false,
+      preserveNonEmpty = true,
+      retries = 2,
+      retryDelayMs = 450,
+      reason = "manual-refresh",
+    } = options;
+
+    const refreshToken = ++STATE.panelRefreshSeq;
+    STATE.panelRefreshInProgress = true;
+
+    let lastFailure = null;
+
+    try {
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        const result = await Stage7Api.getSendPanelData();
+
+        if (!result?.success) {
+          lastFailure = new Error(
+            result?.error || "Не вдалося оновити панель надсилання",
+          );
+          break;
+        }
+
+        const rows = Array.isArray(result.data) ? result.data : [];
+        const hasRows = rows.length > 0;
+
+        const currentRows = Array.isArray(STATE.currentPanelData)
+          ? STATE.currentPanelData
+          : [];
+        const currentHasRows = currentRows.length > 0;
+
+        if (refreshToken !== STATE.panelRefreshSeq) {
+          return result;
+        }
+
+        if (hasRows || !preserveNonEmpty || !currentHasRows) {
+          setCurrentPanelData(rows);
+
+          if (!silent) {
+            logToConsole(`⟲ Панель надсилання синхронізовано (${reason})`, "info");
+          }
+
+          return result;
+        }
+
+        if (attempt < retries) {
+          if (!silent) {
+            logToConsole(
+              `⏳ Панель надсилання ще перебудовується, повторна спроба ${attempt + 2}/${retries + 1}`,
+              "warning",
+            );
+          }
+
+          await waitMs_(retryDelayMs * (attempt + 1));
+          continue;
+        }
+
+        const fallbackRows =
+          Array.isArray(STATE.lastNonEmptyPanelData) &&
+          STATE.lastNonEmptyPanelData.length
+            ? STATE.lastNonEmptyPanelData
+            : currentRows;
+
+        setCurrentPanelData(fallbackRows, { preserveLastNonEmpty: true });
+
+        if (!silent) {
+          logToConsole(
+            "⚠ Сервер тимчасово повернув порожню панель надсилання — залишаю останні непорожні дані",
+            "warning",
+          );
+        }
+
+        return Object.assign({}, result, {
+          data: clonePanelRows_(fallbackRows),
+          rows: clonePanelRows_(fallbackRows),
+          totalCount: fallbackRows.length,
+        });
+      }
+
+      throw lastFailure || new Error("Не вдалося оновити панель надсилання");
+    } finally {
+      if (refreshToken === STATE.panelRefreshSeq) {
+        STATE.panelRefreshInProgress = false;
+      }
+    }
+  }
+
+  function primeWhatsAppSenderTab() {
+    if (STATE.DIAG_TEST_MODE) return null;
+    try {
+      const existing = STATE.waSenderWindow;
+      if (existing && !existing.closed) return existing;
+    } catch (error) {
+      console.error("primeWhatsAppSenderTab error:", error);
+    }
+    return null;
+  }
+
   function openLinkSafe(url) {
     try {
       const link = String(url || "").trim();
       if (!link) return null;
       if (STATE.DIAG_TEST_MODE) return { closed: false, focus() {} };
-      if (typeof copyResultText === "function") {
-        copyResultText(link);
+
+      const guard = STATE._linkOpenGuard || { url: "", openedAt: 0 };
+      const now = Date.now();
+      let currentWindow = null;
+
+      try {
+        currentWindow =
+          STATE.waSenderWindow && !STATE.waSenderWindow.closed
+            ? STATE.waSenderWindow
+            : null;
+      } catch (_) {
+        currentWindow = null;
       }
-      return null;
+      STATE.waSenderWindow = currentWindow;
+
+      if (
+        guard.url === link &&
+        now - Number(guard.openedAt || 0) < 1500 &&
+        currentWindow
+      ) {
+        try {
+          currentWindow.focus();
+        } catch (_) {}
+        return currentWindow;
+      }
+
+      const existing = primeWhatsAppSenderTab();
+      if (existing && !existing.closed) {
+        try {
+          existing.location.replace(link);
+          try {
+            existing.opener = null;
+          } catch (_) {}
+          existing.focus();
+          STATE.waSenderWindow = existing;
+          STATE._linkOpenGuard = { url: link, openedAt: now };
+          return existing;
+        } catch (_) {}
+      }
+
+      const targetName = String(
+        STATE.waSenderWindowName || WA_SENDER_TARGET || "WA_SENDER_WINDOW",
+      );
+      const opened = window.open(link, targetName);
+      if (opened) {
+        try {
+          opened.opener = null;
+        } catch (_) {}
+        try {
+          opened.focus();
+        } catch (_) {}
+        STATE.waSenderWindow = opened;
+        STATE._linkOpenGuard = { url: link, openedAt: now };
+        return opened;
+      }
+
+      const anchor = document.createElement("a");
+      anchor.href = link;
+      anchor.target = targetName;
+      anchor.rel = "noreferrer";
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      STATE._linkOpenGuard = { url: link, openedAt: now };
+      return { closed: false, focus() {} };
     } catch (error) {
       console.error("openLinkSafe error:", error);
-      return null;
+      try {
+        const fallbackUrl = String(url || "").trim();
+        if (!fallbackUrl) return null;
+        const targetName = String(
+          STATE.waSenderWindowName || WA_SENDER_TARGET || "WA_SENDER_WINDOW",
+        );
+        const fallback = window.open(fallbackUrl, targetName);
+        if (fallback) {
+          try {
+            fallback.opener = null;
+          } catch (_) {}
+          try {
+            fallback.focus();
+          } catch (_) {}
+          STATE.waSenderWindow = fallback;
+          STATE._linkOpenGuard = { url: fallbackUrl, openedAt: Date.now() };
+          return fallback;
+        }
+
+        const anchor = document.createElement("a");
+        anchor.href = fallbackUrl;
+        anchor.target = targetName;
+        anchor.rel = "noreferrer";
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        STATE._linkOpenGuard = { url: fallbackUrl, openedAt: Date.now() };
+        return { closed: false, focus() {} };
+      } catch (_) {
+        return null;
+      }
     }
   }
 
@@ -202,7 +505,13 @@
     return String(value);
   }
 
-  function hidePersonCard() {}
+  function hidePersonCard() {
+    hide("personCardContainer");
+  }
+
+  function showPersonCardContainer() {
+    show("personCardContainer", "block");
+  }
 
   function hideToast() {
     const toast = $id("appToast");
@@ -273,6 +582,7 @@
 
   function captureNavigationState_() {
     const resultContent = $id("resultContent");
+    const personCard = $id("personCardContainer");
     const menuSection = $id("menuSection");
     const menuActive = !!menuSection?.classList?.contains("active");
 
@@ -282,6 +592,8 @@
       title: String($id("resultTitle")?.textContent || "").trim(),
       resultContentHtml: resultContent ? resultContent.innerHTML : "",
       resultContentVisible: isUiElementVisible_("resultContent"),
+      personCardHtml: personCard ? personCard.innerHTML : "",
+      personCardVisible: isUiElementVisible_("personCardContainer"),
     };
   }
 
@@ -296,7 +608,9 @@
       last.menuActive === snap.menuActive &&
       last.title === snap.title &&
       last.resultContentHtml === snap.resultContentHtml &&
-      last.resultContentVisible === snap.resultContentVisible
+      last.personCardHtml === snap.personCardHtml &&
+      last.resultContentVisible === snap.resultContentVisible &&
+      last.personCardVisible === snap.personCardVisible
     ) {
       return;
     }
@@ -310,6 +624,7 @@
       $id("menuSection")?.classList?.add("active");
       $id("resultSection")?.classList?.remove("active");
       stopSending();
+      hidePersonCard();
       show("resultContent", "block");
       STATE.currentScreen = "main";
       try {
@@ -325,8 +640,17 @@
     if (state.title) setText("resultTitle", state.title);
 
     const resultContent = $id("resultContent");
-    show("resultContent", "block");
-    if (resultContent) resultContent.innerHTML = state.resultContentHtml || "";
+    const personCard = $id("personCardContainer");
+
+    if (state.personCardVisible) {
+      hide("resultContent");
+      show("personCardContainer", "block");
+      if (personCard) personCard.innerHTML = state.personCardHtml || "";
+    } else {
+      hidePersonCard();
+      show("resultContent", "block");
+      if (resultContent) resultContent.innerHTML = state.resultContentHtml || "";
+    }
 
     STATE.currentScreen = state.id || "result";
     try {
@@ -404,6 +728,7 @@
     $id("resultSection")?.classList?.remove("active");
 
     stopSending();
+    hidePersonCard();
     show("resultContent", "block");
   }
 
@@ -439,7 +764,14 @@
   }
 
   function showStandardResult(title) {
+    hidePersonCard();
     show("resultContent", "block");
+    showResult(title);
+  }
+
+  function showCardResult(title) {
+    hide("resultContent");
+    showPersonCardContainer();
     showResult(title);
   }
 

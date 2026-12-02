@@ -122,7 +122,11 @@ const ReferenceSheetsRepository_ = (function () {
   }
 
   function buildWaLink_(phone) {
-    return "";
+    if (typeof buildWhatsAppWebLink_ === "function") {
+      return buildWhatsAppWebLink_(phone, "");
+    }
+    const digits = phoneDigits_(phone);
+    return digits ? "https://web.whatsapp.com/send?phone=" + digits : "";
   }
 
   function groupItems_(items) {

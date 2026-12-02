@@ -14,22 +14,30 @@
     "changeReason"
   ],
   "crossCheckSources": {
-    "facadeFile": "usecases/UseCases.gs",
+    "facadeFile": "UseCases.gs",
     "facadeMarker": "var Stage7UseCases_ = (function () {",
     "registryFile": "RoutingRegistry.gs",
     "registryPrefix": "Stage7UseCases_."
   },
   "domainFiles": [
     [
-      "usecases/UseCases.Calendar.gs",
+      "sendpanel/UseCases.SendPanel.gs",
+      "var UseCasesSendPanel_ = (function () {"
+    ],
+    [
+      "UseCases.Summaries.gs",
+      "var UseCasesSummaries_ = (function () {"
+    ],
+    [
+      "UseCases.Calendar.gs",
       "var UseCasesCalendar_ = (function () {"
     ],
     [
-      "usecases/UseCases.Maintenance.gs",
+      "UseCases.Maintenance.gs",
       "var UseCasesMaintenance_ = (function () {"
     ],
     [
-      "usecases/UseCases.MonthOps.gs",
+      "UseCases.MonthOps.gs",
       "var UseCasesMonthOps_ = (function () {"
     ]
   ]

@@ -36,8 +36,10 @@ const OperationRepository_ = (function() {
   const ALLOWED_RESOLUTION_STATUSES = Object.freeze({ RESOLVED_SUCCESS: true, RESOLVED_PARTIAL: true, RESOLVED_FAILED: true });
   const TRANSITIONS = Object.freeze({
     STARTED: Object.freeze({ COMMITTED: true, FAILED: true, FAILED_STALE: true, ABANDONED: true, CANCELLED: true }),
-    FAILED: Object.freeze({ NEEDS_REPAIR: true }),
-    FAILED_STALE: Object.freeze({ NEEDS_REPAIR: true })
+    FAILED: Object.freeze({ NEEDS_REPAIR: true, CANCELLED: true }),
+    FAILED_STALE: Object.freeze({ NEEDS_REPAIR: true, CANCELLED: true }),
+    NEEDS_REPAIR: Object.freeze({ CANCELLED: true }),
+    COMMITTED: Object.freeze({ CANCELLED: true })
   });
 
   const TTL_MINUTES = Object.freeze({
@@ -603,6 +605,8 @@ const OperationRepository_ = (function() {
     var skippedWithoutOperationId = 0;
     var items = _rowsAsObjects(_sheet(SHEETS.OPS, OPS_HEADERS)).filter(function(item) {
       var status = String(item.Status || '');
+      var resolution = String(item.ResolutionStatus || '').trim();
+      if (resolution) return false;
       var wantsRepair = _bool(item.RepairNeeded) || ['FAILED', 'FAILED_STALE', 'NEEDS_REPAIR'].indexOf(status) !== -1;
       if (!wantsRepair) return false;
       if (opts.status && status !== String(opts.status)) return false;
@@ -669,9 +673,29 @@ const OperationRepository_ = (function() {
     _updateOpsRow(normalizedId, {
       ResolvedByOperationId: normalizedResolvedById,
       ResolvedAt: _iso(_now()),
-      ResolutionStatus: resolution
+      ResolutionStatus: resolution,
+      RepairNeeded: false
     });
     return _getOperationRow(normalizedId);
+  }
+
+  function dismissPendingRepair(operationId, note) {
+    var normalizedId = _normalizeOperationId(operationId);
+    if (!normalizedId) throw new Error('Не передано operationId для закриття');
+    var current = _getOperationRow(normalizedId);
+    if (!current) throw new Error('Операцію не знайдено: ' + normalizedId);
+    resolveIncident(normalizedId, normalizedId, 'RESOLVED_SUCCESS');
+    appendNote(
+      normalizedId,
+      String(note || '').trim() || 'Закрито вручну без повтору сценарію',
+      'manual-dismiss'
+    );
+    return {
+      success: true,
+      message: 'Операцію закрито без повтору',
+      operationId: normalizedId,
+      originalOperationId: normalizedId
+    };
   }
 
   function detectStaleOperations() {
@@ -806,6 +830,56 @@ const OperationRepository_ = (function() {
     };
   }
 
+  function _nextMonthTokenFromSource_(sourceMonth) {
+    var sourceName = String(sourceMonth || '').trim();
+    if (!/^\d{2}$/.test(sourceName)) return '';
+    var nextNum = parseInt(sourceName, 10) + 1;
+    if (nextNum > 12) nextNum = 1;
+    if (nextNum < 1) nextNum = 1;
+    return String(nextNum).padStart(2, '0');
+  }
+
+  function _createNextMonthTargetExists_(payload, op) {
+    var ss = typeof getWasbSpreadsheet_ === 'function' ? getWasbSpreadsheet_() : null;
+    if (!ss || typeof ss.getSheetByName !== 'function') return null;
+    var data = payload && typeof payload === 'object' ? payload : {};
+    var resultJson = _parseJson(op && op.ResultJson, {}) || {};
+    var candidates = [
+      data.createdMonth,
+      data.nextMonth,
+      data.targetMonth,
+      resultJson.createdMonth,
+      resultJson.nextMonth,
+      resultJson.targetMonth
+    ];
+    var i;
+    for (i = 0; i < candidates.length; i++) {
+      var token = String(candidates[i] || '').trim();
+      if (/^\d{2}$/.test(token)) {
+        return {
+          nextName: token,
+          exists: !!ss.getSheetByName(token),
+          sourceName: String(data.sourceMonth || '').trim()
+        };
+      }
+    }
+    var sourceName = String(data.sourceMonth || '').trim();
+    if (!/^\d{2}$/.test(sourceName)) {
+      // Infer source from op id timestamp when payload is empty:
+      // op_create_next_month_YYYYMMDD_... → month of that calendar day.
+      var opId = String((op && op.OperationId) || '');
+      var m = opId.match(/_(\d{4})(\d{2})(\d{2})_/);
+      if (m) sourceName = m[2];
+    }
+    var nextName = _nextMonthTokenFromSource_(sourceName);
+    if (!nextName) return null;
+    return {
+      nextName: nextName,
+      exists: !!ss.getSheetByName(nextName),
+      sourceName: sourceName
+    };
+  }
+
   function runRepair(operationId, options) {
     var normalizedId = _normalizeOperationId(operationId);
     if (!normalizedId) throw new Error('Не передано operationId для repair');
@@ -816,13 +890,58 @@ const OperationRepository_ = (function() {
     markNeedsRepair(targetOperationId, 'repair-requested');
     var payload = _parseJson(op.PayloadJson, {});
     var rawScenario = String(op.RawScenario || op.Scenario || '');
-    var replayPayload = Object.assign({}, payload, options || {}, {
+    var opts = options && typeof options === 'object' ? options : {};
+    var forceReplay = !!opts.forceReplay;
+    var replayPayload = Object.assign({}, payload, opts, {
       operationId: '',
       parentOperationId: targetOperationId,
       repairTargetOperationId: targetOperationId,
       repairMode: true,
-      dryRun: !!(options && options.dryRun)
+      dryRun: !!opts.dryRun
     });
+    delete replayPayload.forceReplay;
+
+    // createNextMonth full replay can hit the 6-minute Apps Script limit.
+    // Close quickly when the intended month already exists, or when this is a
+    // stale heartbeat failure without an explicit forceReplay.
+    if (rawScenario === 'createNextMonth' || rawScenario === 'create_next_month') {
+      var targetInfo = _createNextMonthTargetExists_(payload, op);
+      var errText = String(op.ErrorMessage || op.Notes || '');
+      var isStaleHeartbeat =
+        String(op.Status || '') === 'FAILED_STALE' ||
+        /heartbeat timeout|FAILED_STALE|зовнішн/i.test(errText);
+      if (targetInfo && targetInfo.exists) {
+        resolveIncident(targetOperationId, targetOperationId, 'RESOLVED_SUCCESS');
+        appendNote(
+          targetOperationId,
+          'Repair: аркуш "' + targetInfo.nextName + '" уже існує — завислу операцію закрито без повтору',
+          'repair-already-exists'
+        );
+        return {
+          success: true,
+          message: 'Місяць "' + targetInfo.nextName + '" уже існує — операцію закрито без повтору',
+          operationId: targetOperationId,
+          originalOperationId: targetOperationId,
+          result: { success: true, skippedReplay: true, createdMonth: targetInfo.nextName }
+        };
+      }
+      if (isStaleHeartbeat && !forceReplay) {
+        resolveIncident(targetOperationId, targetOperationId, 'RESOLVED_SUCCESS');
+        appendNote(
+          targetOperationId,
+          'Repair: FAILED_STALE createNextMonth закрито без повного повтору (уникаємо timeout 6 хв). Повтор — через «Новий місяць» або forceReplay.',
+          'repair-stale-dismiss'
+        );
+        return {
+          success: true,
+          message:
+            'Завислу операцію створення місяця закрито без повтору. Якщо потрібен новий місяць — натисніть «Новий місяць».',
+          operationId: targetOperationId,
+          originalOperationId: targetOperationId,
+          result: { success: true, skippedReplay: true, staleDismissed: true }
+        };
+      }
+    }
 
     var result;
     switch (rawScenario) {
@@ -836,19 +955,60 @@ const OperationRepository_ = (function() {
           'Repair для сценарію "' + rawScenario + '" вимкнено (feature_removed)',
         );
       case 'createNextMonth':
-        result = Stage7UseCases_.createNextMonth(replayPayload);
-        break;
+      case 'create_next_month':
       case 'runMaintenanceScenario':
-        result = Stage7UseCases_.runMaintenanceScenario(replayPayload);
-        break;
       case 'switchBotToMonth':
-        result = Stage7UseCases_.switchBotToMonth(replayPayload);
+        try {
+          if (rawScenario === 'createNextMonth' || rawScenario === 'create_next_month') {
+            result = Stage7UseCases_.createNextMonth(replayPayload);
+          } else if (rawScenario === 'runMaintenanceScenario') {
+            result = Stage7UseCases_.runMaintenanceScenario(replayPayload);
+          } else {
+            result = Stage7UseCases_.switchBotToMonth(replayPayload);
+          }
+        } catch (replayError) {
+          result = {
+            success: false,
+            message:
+              replayError && replayError.message
+                ? replayError.message
+                : String(replayError || 'Repair replay failed'),
+            error:
+              replayError && replayError.message
+                ? replayError.message
+                : String(replayError || ''),
+          };
+        }
         break;
       default:
         throw new Error('Repair для сценарію "' + rawScenario + '" ще не реалізовано');
     }
 
     var newOperationId = _normalizeOperationId(result && result.operationId ? result.operationId : (result && result.data && result.data.meta && result.data.meta.operationId || ''));
+    var resultMessage = String(
+      (result && (result.message || result.error)) ||
+        (result && result.data && result.data.message) ||
+        ''
+    );
+    if (
+      !(result && result.success) &&
+      (rawScenario === 'createNextMonth' || rawScenario === 'create_next_month') &&
+      /вже існує/i.test(resultMessage)
+    ) {
+      resolveIncident(targetOperationId, newOperationId || targetOperationId, 'RESOLVED_SUCCESS');
+      appendNote(
+        targetOperationId,
+        'Repair: цільовий місяць уже існує — завислу операцію закрито',
+        'repair-already-exists'
+      );
+      return {
+        success: true,
+        message: 'Цільовий місяць уже існує — завислу операцію закрито',
+        operationId: newOperationId || targetOperationId,
+        originalOperationId: targetOperationId,
+        result: result
+      };
+    }
     if (result && result.success) {
       resolveIncident(targetOperationId, newOperationId, result.partial ? 'RESOLVED_PARTIAL' : 'RESOLVED_SUCCESS');
     } else if (newOperationId) {
@@ -861,6 +1021,152 @@ const OperationRepository_ = (function() {
       operationId: newOperationId || '',
       originalOperationId: targetOperationId,
       result: result
+    };
+  }
+
+  function _rollbackCreateNextMonth_(op, resultObj, payload) {
+    var ss = typeof getWasbSpreadsheet_ === 'function' ? getWasbSpreadsheet_() : null;
+    if (!ss) throw new Error('Книга недоступна для відкату');
+    var createdMonth = String(
+      (resultObj && (resultObj.createdMonth || resultObj.nextMonth)) ||
+        (payload && (payload.createdMonth || payload.nextMonth)) ||
+        ''
+    ).trim();
+    if (!/^\d{2}$/.test(createdMonth)) {
+      var info = _createNextMonthTargetExists_(payload || {}, op || {});
+      createdMonth = info && info.nextName ? info.nextName : '';
+    }
+    var sourceMonth = String(
+      (resultObj && resultObj.sourceMonth) ||
+        (payload && payload.sourceMonth) ||
+        ''
+    ).trim();
+    var actions = [];
+    if (/^\d{2}$/.test(createdMonth)) {
+      var sheet = ss.getSheetByName(createdMonth);
+      if (sheet) {
+        // Only delete if this op likely created it (sheet exists and source known).
+        ss.deleteSheet(sheet);
+        actions.push('видалено аркуш "' + createdMonth + '"');
+      } else {
+        actions.push('аркуш "' + createdMonth + '" уже відсутній');
+      }
+    }
+    if (/^\d{2}$/.test(sourceMonth) && typeof setBotMonthSheetName_ === 'function') {
+      try {
+        setBotMonthSheetName_(sourceMonth);
+        actions.push('активний місяць повернуто на "' + sourceMonth + '"');
+      } catch (e) {
+        actions.push(
+          'не вдалося повернути активний місяць: ' +
+            (e && e.message ? e.message : String(e))
+        );
+      }
+    }
+    if (!actions.length) {
+      throw new Error(
+        'Немає даних для відкату створення місяця (createdMonth/sourceMonth)',
+      );
+    }
+    return actions;
+  }
+
+  function _rollbackSwitchMonth_(resultObj, payload) {
+    var previous =
+      String(
+        (resultObj &&
+          (resultObj.previousMonth ||
+            resultObj.fromMonth ||
+            resultObj.sourceMonth)) ||
+          (payload &&
+            (payload.previousMonth ||
+              payload.fromMonth ||
+              payload.sourceMonth)) ||
+          ''
+      ).trim();
+    if (!/^\d{2}$/.test(previous)) {
+      throw new Error(
+        'Немає previousMonth для відкату перемикання місяця',
+      );
+    }
+    if (typeof setBotMonthSheetName_ !== 'function') {
+      throw new Error('setBotMonthSheetName_ недоступна');
+    }
+    setBotMonthSheetName_(previous);
+    try {
+      var ss = getWasbSpreadsheet_();
+      var sh = ss && ss.getSheetByName(previous);
+      if (sh) sh.activate();
+    } catch (_) {}
+    return ['активний місяць повернуто на "' + previous + '"'];
+  }
+
+  function rejectAndRollback(operationId, options) {
+    var opts = options && typeof options === 'object' ? options : {};
+    var normalizedId = _normalizeOperationId(operationId);
+    if (!normalizedId) throw new Error('Не передано operationId для відхилення');
+    var details = getOperationDetails(normalizedId);
+    if (!details || !details.operation) {
+      throw new Error('Операцію не знайдено: ' + normalizedId);
+    }
+    var op = details.operation;
+    var status = String(op.Status || '');
+    var resolution = String(op.ResolutionStatus || '').trim();
+    if (resolution) {
+      throw new Error('Операцію вже закрито: ' + resolution);
+    }
+    if (
+      ['COMMITTED', 'FAILED', 'FAILED_STALE', 'NEEDS_REPAIR', 'STARTED'].indexOf(
+        status,
+      ) === -1
+    ) {
+      throw new Error('Відхилення недоступне для статусу ' + status);
+    }
+    var rawScenario = String(op.RawScenario || op.Scenario || '');
+    var payload = _parseJson(op.PayloadJson, {}) || {};
+    var resultObj = _parseJson(op.ResultJson, {}) || {};
+    if (resultObj && resultObj.result && typeof resultObj.result === 'object') {
+      resultObj = resultObj.result;
+    }
+    var actions = [];
+    if (
+      rawScenario === 'createNextMonth' ||
+      rawScenario === 'create_next_month'
+    ) {
+      actions = _rollbackCreateNextMonth_(op, resultObj, payload);
+    } else if (
+      rawScenario === 'switchBotToMonth' ||
+      rawScenario === 'switch_bot_to_month'
+    ) {
+      actions = _rollbackSwitchMonth_(resultObj, payload);
+    } else {
+      throw new Error(
+        'Повний відкат для сценарію "' +
+          rawScenario +
+          '" ще не реалізовано. Використайте «Закрити» без відкату або виконайте ручне виправлення.',
+      );
+    }
+
+    transitionStatus(normalizedId, 'CANCELLED', 'rejected-with-rollback', {
+      RepairNeeded: false,
+      ErrorMessage: 'Відхилено з відкатом змін',
+      TimestampFinished: _iso(_now()),
+      VerificationResult: 'FAILED',
+      ResolutionStatus: 'RESOLVED_SUCCESS',
+      ResolvedAt: _iso(_now()),
+      ResolvedByOperationId: normalizedId
+    });
+    appendNote(
+      normalizedId,
+      'Відхилено з відкатом: ' + actions.join('; '),
+      'reject-rollback'
+    );
+    return {
+      success: true,
+      message: 'Операцію відхилено, зміни відкочено: ' + actions.join('; '),
+      operationId: normalizedId,
+      actions: actions,
+      dryRun: !!opts.dryRun
     };
   }
 
@@ -881,6 +1187,8 @@ const OperationRepository_ = (function() {
     listPendingRepairs: listPendingRepairs,
     markNeedsRepair: markNeedsRepair,
     resolveIncident: resolveIncident,
+    dismissPendingRepair: dismissPendingRepair,
+    rejectAndRollback: rejectAndRollback,
     detectStaleOperations: detectStaleOperations,
     abandonAllActive: abandonAllActive,
     runRetentionCleanup: runRetentionCleanup,

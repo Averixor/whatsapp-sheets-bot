@@ -118,6 +118,85 @@ var UseCasesMaintenance_ = (function () {
     });
   }
 
+  function runReconciliation(options) {
+    const payload = Object.assign({}, options || {});
+    return WorkflowOrchestrator_.run({
+      scenario: "runReconciliation",
+      routeName: "sidebar.runReconciliation",
+      publicApiMethod: "apiRunReconciliation",
+      payload: payload,
+      write:
+        [
+          "repair",
+          "previewRepair",
+          "repairSelectedIssues",
+          "repairWithVerification",
+        ].indexOf(String(payload.mode || "check")) !== -1,
+      validate: function (input) {
+        const info = validateRepairOperation_(input);
+        return { payload: info.payload, warnings: info.warnings };
+      },
+      execute: function (input) {
+        const report = Reconciliation_.run(input);
+        const mode = String(input.mode || "check");
+        const postCheck = report.postCheck || null;
+        const success =
+          ["check", "report", "previewRepair"].indexOf(mode) !== -1
+            ? true
+            : postCheck
+              ? Number(postCheck.criticalRemaining || 0) === 0
+              : true;
+        return {
+          success: success,
+          message: report.message || "Reconciliation завершено",
+          result: report,
+          changes: report.repairs || [],
+          affectedSheets: report.affectedSheets || [],
+          affectedEntities: [],
+          appliedChangesCount: report.appliedChangesCount || 0,
+          skippedChangesCount: report.skippedChangesCount || 0,
+          partial: !!report.partial,
+          warnings: report.warnings || [],
+        };
+      },
+      sync: function (_input, _beforeState, _plan, execution) {
+        return {
+          refresh: ["panel", "summaryPreview"],
+          invalidateCaches: ["sendPanel", "sidebar"],
+          reconciliation:
+            execution.result && execution.result.summary
+              ? execution.result.summary
+              : null,
+        };
+      },
+      verify: function (input, _beforeState, _plan, execution) {
+        if (
+          input.dryRun ||
+          ["repair", "repairSelectedIssues", "repairWithVerification"].indexOf(
+            String(input.mode || ""),
+          ) === -1
+        ) {
+          return { ok: true, partial: false };
+        }
+        const postCheck =
+          (execution && execution.result && execution.result.postCheck) || null;
+        if (postCheck) {
+          return {
+            ok: Number(postCheck.criticalRemaining || 0) === 0,
+            partial: Number(postCheck.remainingIssues || 0) > 0,
+            remainingIssues: postCheck.remainingIssues || 0,
+            criticalRemaining: postCheck.criticalRemaining || 0,
+          };
+        }
+        return {
+          ok: true,
+          partial: false,
+          warnings: ["Reconciliation verify повернувся без postCheck"],
+        };
+      },
+    });
+  }
+
   function resolveRestartBotMonth_() {
     const ss = getWasbSpreadsheet_();
     let month = "";
@@ -701,6 +780,7 @@ var UseCasesMaintenance_ = (function () {
 
   return {
     checkVacationsAndBirthdays: checkVacationsAndBirthdays,
+    runReconciliation: runReconciliation,
     runMaintenanceScenario: runMaintenanceScenario,
   };
 })();

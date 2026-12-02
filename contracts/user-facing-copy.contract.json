@@ -29,6 +29,7 @@
     "usecases/UseCases.Maintenance.gs",
     "core/Code.gs",
     "vacations/VacationsRepository.gs",
+    "access/AccessControl.Open.gs",
     "vacations/VacationMonthCalendar.gs",
     "api/Stage7ServerApi.gs",
     "core/LockHelpers.gs",

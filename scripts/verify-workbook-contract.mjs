@@ -359,6 +359,10 @@ function loadWorkbookFunctions() {
     "SummaryDictSumShim.gs",
     "SheetSchemas.gs",
     "MonthSheets.gs",
+    "Report_SummaryData.gs",
+    "Report_DailySimple.gs",
+    "Report_DailyDetailed.gs",
+    "Summaries.gs",
   ]) {
     vm.runInContext(readGasByBasename(file), context, {
       filename: file,
@@ -422,7 +426,133 @@ assert.equal(juneWeekendCarryover.fontColorAt(1, 9), "#000000");
 assert.equal(juneWeekendCarryover.backgroundAt(1, 6), "#f4cccc", "July Sat day 4");
 assert.equal(juneWeekendCarryover.backgroundAt(1, 11), null, "July Thu day 9");
 
-// Daily/detailed summary product surface removed; keep month layout + DICT_SUM contracts.
+assert.equal(
+  context.countMonthlyScheduleRowsForColumn_(sheet, 16),
+  29,
+  "compact monthly footer rows must not be counted as personnel",
+);
+
+assert.equal(context.findDateColumnInMonthSheet_(sheet, "14.06.2026"), 16);
+
+const summary = context.buildDaySummaryForColumn_(sheet, 16);
+assert.match(summary, /^14\.06\n\nЗа штатом: 30/);
+assert.match(summary, /За списком: 29/);
+assert.match(summary, /В наявності: 23/);
+assert.match(summary, /У відрядженні: 2/);
+assert.match(summary, /У відпустці: 1/);
+assert.match(summary, /Гусачівка: 3/);
+assert.match(summary, /Drone Camp: 0/);
+assert.match(summary, /ППД: 9/);
+assert.match(summary, /КП: 2/);
+assert.match(summary, /БР: 5/);
+assert.doesNotMatch(summary, /За_списком/);
+assert.doesNotMatch(summary, /В_наявності/);
+assert.doesNotMatch(summary, /У_відрядженні/);
+assert.doesNotMatch(summary, /У_відпустці/);
+assert.doesNotMatch(summary, /Drone_Camp/);
+assert.doesNotMatch(summary, /За_штатом/);
+assert.doesNotMatch(summary, /Особовий склад —/);
+
+assert.equal(context.parseSummaryNumber_("29"), 29);
+assert.equal(context.parseSummaryNumber_("29 осіб"), 29);
+assert.equal(context.parseSummaryNumber_("  29  "), 29);
+assert.equal(context.parseSummaryNumber_("—"), 0);
+
+const location = context.findSummaryBlockLocation_(sheet);
+assert.equal(location.labelCol, 2);
+assert.equal(location.startRow, 34);
+
+const block = context.readDailySummaryFromFormulaBlockForSheet_(
+  sheet,
+  "14.06.2026",
+  0,
+);
+assert.equal(block.monthSheetName, "06");
+assert.equal(block.dateColumn, 16);
+assert.equal(block.values.За_штатом, 30);
+assert.equal(block.values.За_списком, 29);
+assert.equal(block.values.Drone_Camp, 0);
+
+const missingValueSummary = context.buildDaySummaryForColumn_(
+  buildCompactJuneSheet({ omitDroneCamp: true }),
+  16,
+);
+assert.match(missingValueSummary, /Drone Camp: 0/);
+
+const missingStaffSummary = context.buildDaySummaryForColumn_(
+  buildCompactJuneSheet({ omitStaff: true }),
+  16,
+);
+assert.match(missingStaffSummary, /^14\.06\n\nЗа штатом: 0/);
+
+assert.throws(
+  () =>
+    context.readDailySummaryFromFormulaBlockForSheet_(sheet, "15.07.2026", 0),
+  /Не знайдено колонку дати/,
+);
+assert.throws(
+  () =>
+    context.readDailySummaryFromFormulaBlockForSheet_(
+      buildCompactJuneSheet({ includeSummaryBlock: false }),
+      "14.06.2026",
+      0,
+    ),
+  /Не знайдено формульний блок зведення/,
+);
+
+const originalGetEntries = context.getMonthlyScheduleEntriesForColumn_;
+const originalPersonnelMap = context.getPersonnelMapByCallsignAll_;
+const originalResolveFml = context.resolveSummaryPersonFml_;
+
+context.getMonthlyScheduleEntriesForColumn_ = function (_sheet, _col) {
+  return [
+    { rowIndex: 2, callsign: "CALLSIGN_01", code: "БР" },
+    { rowIndex: 3, callsign: "CALLSIGN_02", code: "КП" },
+    { rowIndex: 4, callsign: "CALLSIGN_03", code: "Відпус" },
+    { rowIndex: 5, callsign: "CALLSIGN_04", code: "Відряд" },
+    { rowIndex: 6, callsign: "CALLSIGN_05", code: "БР" },
+  ];
+};
+context.getPersonnelMapByCallsignAll_ = function () {
+  return {
+    CALLSIGN_01: { fml: "Іваненко Іван Іванович" },
+    CALLSIGN_02: { fml: "Петренко Петро Петрович" },
+    CALLSIGN_03: { fml: "Сидоренко Сидір Сидорович" },
+    CALLSIGN_04: { fml: "Коваль Костянтин Костянтинович" },
+    CALLSIGN_05: { fml: "Шевченко Тарас Григорович" },
+  };
+};
+context.resolveSummaryPersonFml_ = function (
+  _sheet,
+  _rowIndex,
+  callsign,
+  personnelByCallsign,
+) {
+  const key = String(callsign || "").trim();
+  const rec = personnelByCallsign && personnelByCallsign[key];
+  return String((rec && rec.fml) || "").trim();
+};
+
+const people = context.collectPeopleDetailed_(sheet, 16);
+assert.equal(people.length, 5);
+assert.ok(people.some((p) => p.code === "БР"));
+assert.ok(people.some((p) => p.code === "КП"));
+assert.ok(people.some((p) => p.code === "Відпус"));
+assert.ok(people.some((p) => p.code === "Відряд"));
+
+const detailed = context.formatDetailedSummary_("14.06.2026", people);
+assert.match(detailed, /\*Бойове розпорядження \(100\)\* — 2/);
+assert.match(detailed, /\*Командний пункт\* — 1/);
+assert.match(detailed, /\*Відпустка\* — 1/);
+assert.match(detailed, /\*У відрядженні\* — 1/);
+assert.ok(
+  detailed.indexOf("Бойове розпорядження") < detailed.indexOf("Командний пункт"),
+  "DICT_SUM order must keep БР before КП",
+);
+
+context.getMonthlyScheduleEntriesForColumn_ = originalGetEntries;
+context.getPersonnelMapByCallsignAll_ = originalPersonnelMap;
+context.resolveSummaryPersonFml_ = originalResolveFml;
 
 const dictSumRules = context.getDefaultDictSumRules_();
 const actualDictSumTruth = Array.from(dictSumRules, (rule) => [
@@ -477,6 +607,74 @@ assert.equal(
   "legacy Гусачі code must map to canonical Гусачівка group",
 );
 
+const dictMaterializeHolder = { dictSheet: null, dictSumSheet: null };
+const dictMaterializeContext = vm.createContext({
+  console,
+  CONFIG: {
+    DICT_SHEET: "DICT",
+    DICT_SUM_SHEET: "DICT_SUM",
+  },
+  CacheService: {
+    getScriptCache() {
+      return { remove() {} };
+    },
+  },
+  cacheKeyDict_: () => "DICT_TEST",
+  DataAccess_: {
+    getSheet(schemaKey) {
+      if (schemaKey === "dict") return dictMaterializeHolder.dictSheet;
+      if (schemaKey === "dictSum") return dictMaterializeHolder.dictSumSheet;
+      return null;
+    },
+  },
+});
+vm.runInContext(readGasByBasename("DictMaterialize.gs"), dictMaterializeContext, {
+  filename: "DictMaterialize.gs",
+});
+
+const dictSumSheet = new FakeSheet("DICT_SUM", [
+  [],
+  ["", "Код", "Назва", "Порядок"],
+  ["", "БР", "Бойове розпорядження", "20"],
+  ["", "КП", "Командний пункт", "105"],
+]);
+const dictSheet = new FakeSheet("DICT", [
+  [],
+  ["", "Код", "Вид служби", "Місце", "Завдання"],
+  ["", "STALE_A", "STALE_B", "Kyiv", "Task 1"],
+  ["", "TAIL_A", "TAIL_B", "Lviv", "Task 2"],
+  ["", "TAIL2_A", "TAIL2_B", "", ""],
+]);
+dictSheet.setFormula(1, 1, "=ARRAYFORMULA(DICT_SUM!A1:A)");
+dictSheet.setFormula(1, 2, "=ARRAYFORMULA(DICT_SUM!B1:B)");
+
+dictMaterializeHolder.dictSheet = dictSheet;
+dictMaterializeHolder.dictSumSheet = dictSumSheet;
+
+const dictMaterializeResult =
+  dictMaterializeContext.materializeDictFromDictSum_();
+assert.equal(dictMaterializeResult.ok, true);
+assert.equal(dictMaterializeResult.rowsWritten, 3);
+
+assert.equal(dictSheet.valueAt(1, 1), "Код");
+assert.equal(dictSheet.valueAt(1, 2), "Назва");
+assert.equal(dictSheet.valueAt(2, 1), "БР");
+assert.equal(dictSheet.valueAt(2, 2), "Бойове розпорядження");
+assert.equal(dictSheet.valueAt(3, 1), "КП");
+assert.equal(dictSheet.valueAt(3, 2), "Командний пункт");
+assert.equal(dictSheet.valueAt(4, 1), "");
+assert.equal(dictSheet.valueAt(4, 2), "");
+assert.equal(dictSheet.formulaAt(1, 1), "");
+assert.equal(dictSheet.formulaAt(1, 2), "");
+assert.equal(dictSheet.valueAt(2, 3), "Kyiv", "DICT place column must stay intact");
+assert.equal(dictSheet.valueAt(2, 4), "Task 1", "DICT tasks column must stay intact");
+
+const mirrored = dictMaterializeContext.readDictSumMirrorValues_(dictSumSheet);
+assert.deepEqual(mirrored, [
+  ["Код", "Назва"],
+  ["БР", "Бойове розпорядження"],
+  ["КП", "Командний пункт"],
+]);
 
 const monthOpsSource = readGasByBasename("UseCases.MonthOps.gs");
 assert.match(
@@ -557,8 +755,8 @@ assert.match(
 );
 
 const dictShimContext = vm.createContext({});
-vm.runInContext(readGasByBasename("PhoneDictPayloadShims.gs"), dictShimContext, {
-  filename: "PhoneDictPayloadShims.gs",
+vm.runInContext(readGasByBasename("Stage7PhoneDictPayloadShims.gs"), dictShimContext, {
+  filename: "Stage7PhoneDictPayloadShims.gs",
 });
 const blankHeaderDict = dictShimContext._buildDictMapFromValues_([
   ["", "", "Місце", "Завдання"],

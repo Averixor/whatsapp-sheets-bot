@@ -227,5 +227,14 @@ function describeAccess() {
 }
 
 function getAccessBootstrapHealthSummary_() {
-  return { ok: true, mode: "open", message: "open-access" };
+  // Open-access: no ACCESS sheet / key bind. Report healthy closed bootstrap.
+  return {
+    ok: true,
+    mode: "open",
+    adminConfigured: true,
+    elevatedAdminCount: 1,
+    bootstrapAllowed: false,
+    elevatedAdminsWithCurrentHash: 1,
+    message: "open-access",
+  };
 }

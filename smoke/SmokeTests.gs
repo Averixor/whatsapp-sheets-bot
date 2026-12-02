@@ -146,6 +146,7 @@ function runSmokeTests(options) {
       [
         "apiStage7GetMonthsList",
         "apiStage7GetSidebarData",
+        "apiStage7GetSendPanelData",
         "apiRunStage7Diagnostics",
         "apiStage7HealthCheck",
       ].forEach(function (fnName) {
@@ -239,6 +240,118 @@ function runStage4ScenarioTests(options) {
     { skipOnError: true },
   );
 
+  _runContractTest_(
+    report,
+    "apiStage7GetSendPanelData",
+    function () {
+      const result = apiStage7GetSendPanelData();
+      _smokeAssert_(
+        Array.isArray(result.data.result.rows),
+        "rows[] не повернуто",
+      );
+      return result;
+    },
+    { skipOnError: true },
+  );
+
+  _runContractTest_(report, "apiGenerateSendPanelForDate", function () {
+    const result = apiGenerateSendPanelForDate({
+      dryRun: true,
+      date: testDate,
+    });
+    _smokeAssert_(
+      Array.isArray(result.data.result.rows),
+      "rows[] не повернуто",
+    );
+    return result;
+  });
+
+  _runContractTest_(report, "apiGenerateSendPanelForRange", function () {
+    const result = apiGenerateSendPanelForRange({
+      dryRun: true,
+      startDate: testDate,
+      endDate: testDate,
+    });
+    _smokeAssert_(
+      Array.isArray(result.data.result.reports),
+      "reports[] не повернуто",
+    );
+    return result;
+  });
+
+  _runContractTest_(
+    report,
+    "apiMarkPanelRowsAsSent",
+    function () {
+      return apiMarkPanelRowsAsSent(
+        [Number(CONFIG.SEND_PANEL_DATA_START_ROW) || 3],
+        { dryRun: true },
+      );
+    },
+    { skipOnError: true },
+  );
+
+  _runContractTest_(
+    report,
+    "apiMarkPanelRowsAsUnsent",
+    function () {
+      return apiMarkPanelRowsAsUnsent(
+        [Number(CONFIG.SEND_PANEL_DATA_START_ROW) || 3],
+        { dryRun: true },
+      );
+    },
+    { skipOnError: true },
+  );
+
+  _runContractTest_(
+    report,
+    "apiSendPendingRows",
+    function () {
+      return apiSendPendingRows({ dryRun: true, limit: 10 });
+    },
+    { skipOnError: true },
+  );
+
+  _runContractTest_(
+    report,
+    "apiBuildDaySummary",
+    function () {
+      const result = apiBuildDaySummary(testDate);
+      _smokeAssert_(
+        typeof result.data.result.summary === "string",
+        "summary не повернуто",
+      );
+      return result;
+    },
+    { skipOnError: true },
+  );
+
+  _runContractTest_(
+    report,
+    "apiBuildDetailedSummary",
+    function () {
+      const result = apiBuildDetailedSummary(testDate);
+      _smokeAssert_(
+        typeof result.data.result.summary === "string",
+        "summary не повернуто",
+      );
+      return result;
+    },
+    { skipOnError: true },
+  );
+
+  _runContractTest_(
+    report,
+    "apiOpenPersonCard",
+    function () {
+      _smokeAssert_(!!testCallsign, "Не знайдено позивного для тесту картки");
+      const result = apiOpenPersonCard(testCallsign, testDate);
+      _smokeAssert_(!!result.data.result.callsign, "callsign не повернуто");
+      return result;
+    },
+    { skipOnError: true },
+  );
+
   _runContractTest_(report, "apiCheckVacationsAndBirthdays", function () {
     return apiCheckVacationsAndBirthdays(testDate);
   });
@@ -258,6 +371,14 @@ function runStage4ScenarioTests(options) {
     },
     { skipOnError: true },
   );
+
+  _runContractTest_(report, "apiRunReconciliation", function () {
+    return apiRunReconciliation({
+      mode: "report",
+      dryRun: true,
+      date: testDate,
+    });
+  });
 
   _runContractTest_(report, "apiRunStage7MaintenanceScenario", function () {
     return apiRunStage7MaintenanceScenario({
@@ -805,7 +926,6 @@ function runRegressionTestSuiteFull_(options) {
       "CHANGELOG.md",
       "AccessControl.Open.gs",
       "AccessEnforcement.gs",
-      "AccessSheetTriggers.gs",
       "Diagnostics.Core.gs",
       "Diagnostics.Stage7.Core.gs",
       "Diagnostics.Stage7.Historical.gs",
@@ -813,6 +933,7 @@ function runRegressionTestSuiteFull_(options) {
       "ServiceSheetsBootstrap.gs",
       "JavaScript.html",
       "Js.Core.html",
+      "Js.Security.Open.html",
       "Js.Actions.html",
       "Js.Events.html",
     ].forEach(function (path) {
@@ -1211,6 +1332,18 @@ function runRegressionTestSuiteFull_(options) {
     return "legacy-clean";
   });
 
+  _smokePush_(report, "hardening domain test suite", function () {
+    const domain = runStage6ADomainTests_({ dryRun: true });
+    _smokeAssert_(
+      Array.isArray(domain.checks),
+      "runStage6ADomainTests_() не повернув checks[]",
+    );
+    _smokeAssert_(domain.total >= 20, "Замало Stage 7A domain tests");
+    if (!domain.ok)
+      throw new Error("Stage 7A domain tests не повинні мати FAIL");
+    return `tests=${domain.total}`;
+  });
+
   _smokePush_(report, "hardening routing registry coverage", function () {
     const coverage = getRouteCoverageReport_();
     _smokeAssert_(coverage.total >= 20, "routing registry надто малий");
@@ -1337,6 +1470,10 @@ function runRegressionTestSuiteFull_(options) {
     _smokeAssert_(
       typeof SecurityRedaction_ === "object",
       "SecurityRedaction_ відсутній",
+    );
+    _smokeAssert_(
+      typeof applySpreadsheetProtections_ === "function",
+      "applySpreadsheetProtections_ відсутня",
     );
     _smokeAssert_(
       typeof cleanupLogsAndAuditRetention_ === "function",

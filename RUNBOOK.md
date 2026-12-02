@@ -6,10 +6,8 @@ This runbook covers:
 
 - first import into the GAS web editor
 - initial bootstrap
-- `ACCESS` configuration
-- key registration / self-bind workflow
-- protections and health checks
-- routine maintenance checks
+- open-access operating model (Sheets sharing is the gate)
+- health checks and routine maintenance
 - safe rollback rules
 - debug decision tree for incidents (see §9)
 
@@ -26,124 +24,54 @@ This runbook covers:
 Run these in order:
 
 1. `apiStage7BootstrapRuntimeAndAlertsSheets()` — `sheets/ServiceSheetsBootstrap.gs`
-2. `apiStage7QuickHealthCheck()`
+2. Share the spreadsheet only with trusted editors (open-access gate)
+3. `apiSetupTemporaryPropertyRegister()` if the temporary-property register is used
+4. `apiStage7QuickHealthCheck()`
 
 Recommended final verification:
 
 - `apiStage7HealthCheck()`
 - `apiRunStage7Diagnostics({ mode: 'quick' })`
+- open the sidebar and confirm the full product UI
 
-## 4. ACCESS setup
+## 4. Open-access model
 
-### Required columns
+Current product access is **open**:
 
-`apiStage7BootstrapAccessSheet()` creates the full header row from `SHEET_HEADERS` in `AccessControl.Core.gs`.
+- `access/AccessControl.Open.gs` returns an owner-equivalent descriptor for spreadsheet users
+- `access/AccessEnforcement.gs` allows product actions (no RBAC denial path)
+- `sheets/SpreadsheetProtection.gs` does not apply sheet locks
+- client security shim: `ui/Js.Security.Open.html` only
 
-**Core columns (configure per user):**
+A leftover `ACCESS` tab in an old workbook is **not** an authorization source. Details: **`SECURITY.md`**.
 
-- `email`, `phone`, `role`, `enabled`, `note`, `display_name`, `person_callsign`, `self_bind_allowed`
-- `user_key_current_hash`, `user_key_prev_hash`
-- `registration_status`
+## 5. How users get access
 
-**System-managed columns:**
+1. An editor shares the Google Spreadsheet with the person.
+2. That person opens the spreadsheet and the WASB sidebar.
+3. Server APIs see an open/owner descriptor; no login / self-bind / user-key registration.
 
-- `last_seen_at`, `last_rotated_at`, `failed_attempts`, `locked_until_ms`
+## 6. Spreadsheet protections
 
-**Extended registration / approval columns (optional):**
+`apiStage7ApplyProtections()` is an open-access no-op (report-only). Do not treat it as a security boundary.
 
-- `login`, `password_hash`, `password_salt`, `preferred_contact`, `surname`, `first_name`
-- `request_user_key_hash`, `request_created_at`
-- `temporary_password_*` (hash/salt/expiry/used; plain column legacy and cleared on normalize), `approved_by`, `approved_at`, `activated_at`, `telegram_username`
+## 7. Sharing checklist
 
-Temporary registration codes (`WASB-…`) are shown **once** in the sidebar when the user submits a key request. Only hash + salt are written to `ACCESS`. To scrub legacy plaintext from existing rows, run **`apiStage7NormalizeAccessSheetFormatting()`** with migration plain lookup disabled.
-
-See **`README.md`** for the full column list.
-
-### Setup rules
-
-For each active user:
-
-- set the correct `role`
-- set `enabled = TRUE`
-- fill `display_name` if you want a friendly UI label
-- fill `person_callsign` for any user tied to a specific callsign
-- fill `email` and/or `phone` if that user may use self-bind login
-- set `self_bind_allowed` intentionally; do not leave the policy ambiguous
-- set `registration_status` to **`active`** for fully registered operational users (other values: `pending_review`, `approved`, `key_sent`, `rejected`, `blocked`, `expired`)
-- keep the key hash columns empty until the user is actually registered or self-bound
-
-## 5. How users are registered now
-
-### Preferred normal path
-
-1. User opens the sidebar.
-2. The app checks whether the current temporary user key is already registered.
-3. If not registered but allowed to self-bind, the login form asks for **email or phone + callsign**.
-4. The server verifies the pair against `ACCESS`.
-5. The server binds the **current key hash** to that record.
-6. The next sidebar load should resolve the user directly by key.
-
-### Manual admin-assisted path
-
-Use this only for debugging or controlled setup:
-
-1. Open the `🧑‍💻` block.
-2. Reveal/copy the full current key hash only in the technical/admin view.
-3. Paste it into `ACCESS.user_key_current_hash`.
-4. Save and reload the sidebar.
-
-## 6. When Google rotates a key
-
-Expected behavior:
-
-- the old current hash becomes the previous hash
-- the new current session hash is promoted into `user_key_current_hash`
-- `last_rotated_at` is updated
-- `last_seen_at` is updated
-
-If the user suddenly loses recognition:
-
-1. check the `🧑‍💻` block
-2. compare the current hash with `ACCESS`
-3. confirm whether the old key is present in `user_key_prev_hash`
-4. verify the account is still `enabled`
-5. use `apiStage7DebugAccess()` if needed
-
-## 7. Emergency migration bridge
-
-Script property:
-
-- `WASB_ACCESS_MIGRATION_EMAIL_BRIDGE = true`
-
-Use only when:
-
-- you are migrating from email-based identity to user-key identity
-- some users are still not registered by key
-- you need a short transition window to avoid access loss
-
-After migration:
-
-- set the property back to `false`
-- verify that users resolve by key, not by bridge
-- leave bridge mode disabled in normal operation
+- only trusted people have edit access to the workbook
+- `executionApi.access = MYSELF` remains set in production `appsscript.json`
+- after deploy: `apiStage7ClearPhoneCache()` (and materialize helpers when PERSONNEL-derived data changed)
 
 ## 8. Routine post-deploy checks
 
-### Role checks
+### Product checks
 
-- viewer sees the personnel list
-- viewer can open only their own card
-- viewer cannot open the detailed summary
-- operator can open person cards and build short/detailed summaries
-- maintainer can use SEND_PANEL, working actions, diagnostics, and inspect state
-- admin can manage access and logs
-- sysadmin can run protections, trigger cleanup, and repair flows
+- sidebar opens with the full product UI
+- person cards, short/detailed day summaries, vacation planner, inventory **Звірка**, temporary property work as expected
+- WhatsApp send is not part of the current product surface
 
 ### Infrastructure checks
 
-- `ACCESS` exists and has the expected schema
-- `ALERTS_LOG`, `AUDIT_LOG`, `JOB_RUNTIME_LOG`, `OPS_LOG`, `ACTIVE_OPERATIONS`, `CHECKPOINTS` exist
-- protections are applied to the expected sheets
+- `ALERTS_LOG`, `AUDIT_LOG`, `JOB_RUNTIME_LOG`, `OPS_LOG`, `ACTIVE_OPERATIONS`, `CHECKPOINTS` exist when those workflows are used
 - quick health check is green
 - managed triggers installed: `apiInstallStage7Jobs()` (or verify in Apps Script → Triggers)
 - **`WASB_SPREADSHEET_ID`** set before relying on headless trigger runs
@@ -291,7 +219,7 @@ guest / login fail
 
 **Перевірити:**
 
-- рядок у PERSONNEL (RNTRC у колонці L, Email у колонці M, Callsign у колонці N, Status українською);
+- рядок у PERSONNEL (заголовки: RNTRC / Email / Callsign / Status; еталон: RNTRC **L**, Email **N**, Callsign **P**, Status **T**);
 - телефон / `2_Phone`;
 - після змін даних або deploy — **`apiStage7ClearPhoneCache()`**.
 
@@ -358,18 +286,17 @@ guest / login fail
 
 **Ймовірний шар:** deploy / config / cache.
 
-**Не починати з:** масового редагування коду, переписування ACCESS, видалення guards.
+**Не починати з:** масового редагування коду чи обходу Spreadsheet sharing.
 
 **Перевірити (у такому порядку):**
 
 1. `npm run ci` локально.
 2. `clasp status` — правильний script project.
-3. Script Properties: `WASB_SPREADSHEET_ID`, `WASB_OWNER_EMAIL`.
-4. ACCESS bootstrap не зламаний.
+3. Script Properties: `WASB_SPREADSHEET_ID`, `WASB_OWNER_EMAIL` (optional), inventory folder id if used.
+4. Spreadsheet sharing still limited to trusted editors (open-access gate).
 5. **`apiStage7MaterializeComputedData()`** після змін PERSONNEL / PHONES / Birthday / VACATIONS або коли потрібно оновити вік, дні до ДН, відпусткові колонки та **синхронізацію відпусток із місячним графіком** (автозаповнення порожніх клітинок; конфлікти — у панелі **Конфлікти з відпустками**).
 6. **`apiStage7ClearPhoneCache()`** після кожного production deploy (лише інвалідація кешу телефонів).
 7. `apiStage7QuickHealthCheck()` / `apiStage7HealthCheck()`.
-8. open-access mode: ACCESS governance verifies removed from CI.
 
 **Типовий маршрут:**
 
@@ -378,7 +305,7 @@ guest / login fail
   → npm run ci
   → clasp / remote
   → Script Properties
-  → ACCESS bootstrap
+  → sharing / open-access assumptions
   → apiStage7MaterializeComputedData()   # якщо змінювали довідники / відпустки
   → apiStage7ClearPhoneCache()
   → health check
@@ -532,10 +459,9 @@ Local equivalent: **`npm run check`** (alias **`npm run ci`**).
 | `verify-client-js.mjs`                    | Combined sidebar client parse-check                                                    |
 | `verify-client-deps.mjs`                  | Client layer graph (`contracts/client-layers.contract.json`)                           |
 | `audit-client-xss.mjs`                    | Unsafe `innerHTML` / `setHtml` interpolations                                          |
-| `audit-envelope-compat.mjs`               | Server envelope + client adapters + transport bridge                                   |
+| `audit-envelope-compat.mjs`               | Server envelope + client adapters + `Api.run` transport                                |
 | `verify-usecase-facade.mjs`               | `Stage7UseCases_` contract vs snapshot                                                 |
 | `verify-snapshot-governance.mjs`          | Snapshot mutations require `contracts/SNAPSHOT_CHANGELOG.md`                           |
-| `verify-bridge-flags.mjs`                 | `USE_NEW_API_PATH` registry (`contracts/bridge-flags.registry.json`)                   |
 | `verify-oauth-scopes.mjs`                 | Manifest scopes vs allowlist (`drive.readonly` for inventory reconciliation)           |
 | `verify-deploy-target.mjs`                | Staging clasp JSON + `scriptId` vs `EXPECTED_STAGING_SCRIPT_ID` (`configure-staging`)  |
 | `verify-project-files-map.mjs`            | `docs/project-files-complete.txt` matches working tree                                 |
@@ -730,6 +656,7 @@ Run from the Apps Script editor when relevant after a deploy or config change:
 - `apiStage7GetAccessDescriptor()` — lightweight descriptor sanity
 - `apiStage7DebugAccess()` — access debug payload
 - `apiStage7ReissueOwnerTemporaryPasswordManual()` — owner-only temporary password reissue helper; requires Script Properties **`WASB_OWNER_EMAIL`** and **`WASB_OWNER_LOGIN`**; logs only redacted metadata (`success`, row number, role, non-sensitive changed-column summary)
+- `runAccessPolicyChecks()` — access policy assertions
 - `runSmokeTests()` — regression bundle (`smoke/SmokeTests.gs`, deployed with production)
 - `apiStage7MaterializeComputedData()` — перезбірка обчислюваних колонок (PERSONNEL helper, PHONES, Birthday, VACATIONS, Status панелі), auto-heal/validation `PERSONNEL.Status`, monthly callsign sync; sidebar: **Оновити обчислювані дані**
 - `apiStage7MaterializeMonthJournal({ monthSheet: "07" })` — refresh active/requested month’s slice in `JOURNAL` / `SUMMARY`; sidebar: **Оновити журнал місяця**
@@ -812,24 +739,17 @@ Canonical resolver (**`DataAccess.gs`**):
 | Property                                     | Purpose                                                                                                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`WASB_SPREADSHEET_ID`**                    | Target spreadsheet for headless runs (triggers, executions without open UI). Required when no container spreadsheet context exists.                                                         |
-| **`WASB_OWNER_EMAIL`**                       | Owner email for security notifications that may include the full user key. Quick health warns if unset.                                                                                     |
-| **`WASB_OWNER_LOGIN`**                       | Owner `ACCESS.login` value used only by `apiStage7ReissueOwnerTemporaryPasswordManual()` to identify the owner row without hardcoded source values.                                         |
-| **`WASB_ACCESS_MIGRATION_EMAIL_BRIDGE`**     | Emergency email bridge during migration only. Keep disabled (`false` / unset) in normal operation.                                                                                          |
-| **`WASB_ACCESS_TEMP_PASSWORD_PLAIN_LOOKUP`** | Legacy plaintext temp-password column lookup during migration only. Keep disabled in normal operation; run `apiStage7NormalizeAccessSheetFormatting()` to clear `temporary_password_plain`. |
+| **`WASB_OWNER_EMAIL`**                       | Optional operator contact for mail/notifications. Quick health may warn if unset.                                                                                                           |
+| **`WASB_INVENTORY_RECONCILIATION_FOLDER_ID`** | Drive folder id for inventory reconciliation document index.                                                                                                                               |
 
-**Quick health / preprod diagnostics** (`apiStage7QuickHealthCheck()`, `runQuickDiagnostics_` → `_diagAppendPreprodScriptPropertyChecks_` + `_diagAppendAccessBootstrapChecks_`):
+**Quick health / preprod diagnostics** (`apiStage7QuickHealthCheck()`):
 
 | Check | Result if bad |
 | -------- | ------------- |
-| **`WASB_SPREADSHEET_ID`** empty | **FAIL** |
-| **`WASB_ACCESS_MIGRATION_EMAIL_BRIDGE`** = `true` | **FAIL** |
-| **`WASB_ACCESS_TEMP_PASSWORD_PLAIN_LOOKUP`** = `true` | **FAIL** |
-| **`WASB_OWNER_EMAIL`** missing / invalid | **WARN** |
-| No enabled `admin` / `sysadmin` / `owner` row | **FAIL** |
-| `bootstrapAllowed === true` (ACCESS not configured) | **FAIL** |
-| No elevated admin with `user_key_current_hash` | **FAIL** |
+| **`WASB_SPREADSHEET_ID`** empty | **FAIL** (for headless/trigger readiness) |
+| **`WASB_OWNER_EMAIL`** missing / invalid | **WARN** (optional) |
 
-Local CI (`scripts/verify-bridge-flags.mjs`) asserts these checks stay wired in diagnostics source. ACCESS bootstrap / admin bind is also covered by `apiStage7QuickHealthCheck()` (same criteria as the GitHub Actions pre-prod checklist Step Summary).
+Open-access no longer fails health on ACCESS bootstrap / user-key admin bind. See **`SECURITY.md`**.
 
 If **`WASB_SPREADSHEET_ID`** is unset, the code falls back to **`SpreadsheetApp.getActiveSpreadsheet()`** when the script is bound and a spreadsheet context exists.
 
@@ -851,8 +771,8 @@ Operational detail: **`loadPhonesIndex_()`** builds from **PERSONNEL** (active r
 - Snapshot captures live under `scripts/snapshots/`.
 - Any snapshot mutation must include `reviewedAt`, `changeReason`, and a matching
   entry in `contracts/SNAPSHOT_CHANGELOG.md`.
-- `npm run ci` enforces facade, snapshot, bridge-flag, client-layer, access API,
-  XSS, envelope, workbook, recipient, and OAuth contracts.
+- `npm run ci` enforces facade, snapshot, client-layer, XSS, envelope, workbook,
+  recipient, and OAuth contracts.
 - Before high-risk runtime changes, validate on a separate non-production
   spreadsheet with synthetic data; never commit production workbook exports,
   spreadsheet IDs, or personal data.
@@ -901,7 +821,7 @@ Do **not** reintroduce `eval` for resolving test or handler names; extend **`get
 
 Якщо аркуш уже існує і містить хоч один рядок даних, **`ensure*`** його **не перезаписує** — правити структуру доведеться вручну або через окремі утиліти.
 
-Аркуш **«Заявки»** (проєктні заявки з сайдбару) **видалено** з продукту. Заявки на відпустку (`VACATION_REQUESTS`) та запити access-key лишаються окремими механізмами.
+Аркуш **«Заявки»** (проєктні заявки з сайдбару) **видалено** з продукту. Заявки на відпустку (`VACATION_REQUESTS`) лишаються окремим механізмом. Access-key / self-bind registration у поточному open-access продукті немає.
 
 ### «Дані» (`reports/MonthlyReport.gs`, `MonthlyReport_.ensureDataSheet_`)
 

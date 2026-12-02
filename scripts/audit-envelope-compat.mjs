@@ -50,8 +50,8 @@ function checkClientAdapters() {
     if (!/Api\s*=\s*\{/.test(text) || !/run\s*\(method/.test(text)) {
       errors.push(`${file}: Api.run not found`);
     }
-    if (!/USE_NEW_API_PATH/.test(text) || !/_apiTransport_/.test(text)) {
-      errors.push(`${file}: transport bridge (USE_NEW_API_PATH / _apiTransport_) not found`);
+    if (!/_apiTransport_/.test(text) || !/Api\.run/.test(text)) {
+      errors.push(`${file}: transport (_apiTransport_ / Api.run) not found`);
     }
   }
   return errors;

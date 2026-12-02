@@ -146,7 +146,8 @@ var MATERIALIZE_COMPUTED_STAGE_NAMES_ = Object.freeze([
   "personnel",
   "vacationComputed",
   "vacationSchedule",
-  "vacationMonthlySync",
+  "vacationMonthlySync",
+  "sendPanel",
   "systemStatus",
 ]);
 
@@ -362,6 +363,32 @@ function _materializeComputedVacationStages_(result, options, source, timings) {
   }
 }
 
+function _materializeComputedSendPanelStage_(result, timings) {
+  if (!_materializeComputedShouldRunStage_(timings.selected, "sendPanel")) {
+    result.panel = _materializeComputedSkippedStage_(timings, "sendPanel");
+    return;
+  }
+  result.panel = _materializeComputedRunStage_(timings, "sendPanel", function () {
+    var panel = null;
+    try {
+      panel = getWasbSpreadsheet_().getSheetByName(CONFIG.SEND_PANEL_SHEET);
+    } catch (_) {}
+    if (!panel || typeof ensureSendPanelStatusFormula_ !== "function") {
+      return {
+        ok: true,
+        skipped: true,
+        reason: "panel_unavailable",
+      };
+    }
+    var panelOk = !!ensureSendPanelStatusFormula_(panel);
+    return {
+      ok: panelOk,
+      sheet: CONFIG.SEND_PANEL_SHEET,
+    };
+  });
+  if (result.panel && result.panel.ok === false) result.ok = false;
+}
+
 function _materializeComputedSystemStatusStage_(result, options, timings) {
   if (!_materializeComputedShouldRunStage_(timings.selected, "systemStatus")) {
     result.systemStatusEvaluation = _materializeComputedSkippedStage_(
@@ -423,11 +450,13 @@ function materializeAllComputedData_(options) {
     vacations: null,
     vacationSchedule: null,
     vacationMonthlySync: null,
+    panel: null,
     timings: timings,
   };
 
   _materializeComputedPersonnelStage_(result, options, source, timings);
   _materializeComputedVacationStages_(result, options, source, timings);
+  _materializeComputedSendPanelStage_(result, timings);
   _materializeComputedSystemStatusStage_(result, options, timings);
 
   timings.totalMs = Math.max(new Date().getTime() - startedAtMs, 0);

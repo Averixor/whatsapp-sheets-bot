@@ -251,6 +251,12 @@ var UseCasesMonthOps_ = (function () {
         };
       },
       execute: function (input) {
+        var previousMonth = "";
+        try {
+          previousMonth = String(getBotMonthSheetName_() || "").trim();
+        } catch (_) {
+          previousMonth = "";
+        }
         setBotMonthSheetName_(input.month);
         try {
           const ss = getWasbSpreadsheet_();
@@ -309,12 +315,14 @@ var UseCasesMonthOps_ = (function () {
               : "Активний місяць перемкнуто",
           result: {
             month: input.month,
+            previousMonth: previousMonth,
             journal: journal,
           },
           changes: [
             {
               type: "switchBotMonth",
               month: input.month,
+              previousMonth: previousMonth,
             },
           ],
           affectedSheets: affectedSheets.filter(Boolean),

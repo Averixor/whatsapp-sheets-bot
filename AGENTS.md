@@ -13,7 +13,7 @@ npm run check    # alias for full CI
 npm run ci
 ```
 
-This runs all static analysis scripts (GAS sanity, clasp patterns, language/copy guards, workbook and domain contracts, function graph audit, client verification, XSS audit, envelope compat, usecase facade, snapshot governance, bridge flags, access API governance, OAuth scopes, jsconfig verification). All checks are Node.js-based and do not require any Google credentials or network access.
+This runs all static analysis scripts (GAS sanity, clasp patterns, language/copy guards, workbook and domain contracts, function graph audit, client verification, XSS audit, envelope compat, usecase facade, snapshot governance, OAuth scopes, jsconfig verification). All checks are Node.js-based and do not require any Google credentials or network access.
 
 Individual subscripts: `npm run ci:gas`, `npm run ci:client`, `npm run ci:copy`, `npm run ci:language`, `npm run ci:spelling`, `npm run ci:workbook`, `npm run ci:materialize`, `npm run ci:vacations`, `npm run ci:recipients`, `npm run ci:personnel-status`, `npm run ci:format-rules`, `npm run audit:functions`.
 
@@ -87,7 +87,7 @@ file tree of the repo (depth-first, excludes `.git/`, `node_modules/`, and local
 **Agent / contributor rules:**
 
 - Before changes: skim the map to pick the correct **existing domain module** — do not add files when an existing folder already owns the concern.
-- **Client UI:** `ui/Js.*.html`, `ui/Js.Render.*.html`, `ui/Js.Security*.html` first.
+- **Client UI:** `ui/Js.*.html`, `ui/Js.Render.*.html`, `ui/Js.Security.Open.html` first.
 - **Server HTML / dialogs:** `ui-server/`.
 - **Styles:** `ui/Styles*.html` only.
 - Do not mix unrelated JS, GAS, and CSS in one change unless the task requires it.
@@ -113,7 +113,7 @@ Manual alternative (requires `tree`): see **`RUNBOOK.md` §12**.
 
 ### Structural moves (ADR-002)
 
-Domain folders (`reports/`, `vacations/`, `core/`, `ui/`, …) are mechanical moves only. Live table: [`docs/module-map.md`](./docs/module-map.md). Before a folder PR: run domain CI, update verify scripts that hardcode paths, `npx clasp status`.
+Domain folders (`reports/`, `vacations/`, `core/`, `ui/`, …) are mechanical moves only. Working layout: [`docs/adr/003-working-domain-layout.md`](./docs/adr/003-working-domain-layout.md), live table [`docs/module-map.md`](./docs/module-map.md). Before a folder PR: run domain CI, update verify scripts that hardcode paths, `npx clasp status`.
 
 ### PERSONNEL keys (do not regress)
 
@@ -129,12 +129,17 @@ Domain folders (`reports/`, `vacations/`, `core/`, `ui/`, …) are mechanical mo
 - After every production deploy or PERSONNEL edits: run **`apiStage7MaterializeComputedData()`** when derived columns may be stale; run **`apiStage7ClearPhoneCache()`** for phone cache invalidation (mandatory after deploy). Month fact/history lives on unified **`JOURNAL`** / **`SUMMARY`**: refresh the active month slice with **`apiStage7MaterializeMonthJournal()`** (sidebar), or bootstrap all existing `01`–`12` with **`apiStage7MaterializeAllMonthJournals()`** — **не підключено до UI** (`uiAllowed: false`); **призначено для GAS editor** (public `api*` + maintainer). Continuation fields are in the Stage7 envelope (`response.data.result.done` / `nextCursor`), not top-level — repeat with `{ nextCursor }` until `done`.
 - See `.cursor/rules/personnel-data-keys.mdc`.
 
-### Product sidebar surface (do not regress)
+### Daily summaries (do not regress)
 
-- Keep: **Відпустки**, **Дні народження**, month admin (**Новий місяць** / **Перемістити бота**),
-  diagnostics, data maintenance (`materializeComputedData`, month journal, clear cache/log), console.
-- Top menu = `WASB` → `Відкрити панель` only.
-- Removed from product: send panel, daily summaries, registers, inventory reconciliation, personnel roster UI.
+- **Short summary** reads the lower **formula block** on month sheets (`01`…`12`);
+  do not reintroduce manual PERSONNEL/DICT_SUM counting for short summary.
+- Modules: `reports/Report_SummaryData.gs`, `reports/Report_DailySimple.gs`, `reports/Report_DailyDetailed.gs`,
+  `reports/Summaries.gs` (legacy `buildDaySummaryForColumn_` only delegates).
+- Output order includes **`За штатом`** first; labels in report text must have **no `_`**.
+- **UI:** sidebar buttons **Зведення дня** / **Детальне зведення** only; top menu =
+  `WASB` → `Відкрити панель` (no `Звіти` menu).
+- Design doc: [`docs/daily-summary-architecture.md`](./docs/daily-summary-architecture.md).
+- Local contract: `scripts/verify-workbook-contract.mjs`.
 
 ### Vacation planner and mini-calendar (do not regress)
 
@@ -146,6 +151,24 @@ Domain folders (`reports/`, `vacations/`, `core/`, `ui/`, …) are mechanical mo
 - Modules: `vacations/VacationMonthCalendar.gs`, `vacations/Vacation_Suggestions.gs`, `vacations/VacationMonthlySync.gs`, `ui/Js.Vacations.*.html` partials, `ui/Js.VacationSync.html`.
 - Design doc: [`docs/vacation-planner.md`](./docs/vacation-planner.md).
 - Local contract: `scripts/verify-vacation-planner.mjs`, `scripts/verify-vacation-monthly-sync.mjs` (`npm run ci:vacations`).
+
+### Inventory reconciliation (do not regress)
+
+- Sheets: `INVENTORY_RECONCILIATION` (visible), `INVENTORY_RECONCILIATION_FILES` (hidden index).
+- Drive folder id: Script Property `WASB_INVENTORY_RECONCILIATION_FOLDER_ID`; OAuth scope `drive.readonly` required.
+- Modules: `inventory/InventoryReconciliation.gs`, `ui/Js.InventoryReconciliation.html`, `ui/Styles_35_InventoryReconciliation.html`.
+- Design doc: [`docs/inventory-reconciliation.md`](./docs/inventory-reconciliation.md).
+
+### Temporary property register (do not regress)
+
+- Sheets: `Property_issued_for_temporary_u` (working register), `PROPERTY_CATALOG` (dropdown/unit source), `PROPERTY_KITS` (kit composition).
+- Module: `inventory/TemporaryPropertyRegister.gs`; edit routing: `access/AccessSheetTriggers.gs`.
+- Main quantities are numeric; unit is stored separately. Parent asset rows may have linked auto-generated component rows.
+- Fuel cans use separate `Вид палива` and `Об'єм палива, л` fields.
+- One-time setup/migration: **`apiSetupTemporaryPropertyRegister()`**. It backs up a legacy sheet before conversion.
+- Person cards read outstanding temporary property through `PersonsRepository_` and render it under **Тимчасово видане майно**.
+- Design doc: [`docs/temporary-property-register.md`](./docs/temporary-property-register.md).
+- Local contract: `scripts/verify-temporary-property-register.mjs` (`npm run ci:workbook`).
 
 ### User-facing copy (do not regress)
 

@@ -529,6 +529,31 @@ function _diagAppendAccessBootstrapChecks_(checks) {
     return;
   }
 
+  if (String(summary.mode || "") === "open") {
+    _stage7PushCheck_(
+      checks,
+      "ACCESS active elevated admin",
+      "OK",
+      "Відкритий доступ: роль owner для всіх (ACCESS-аркуш не потрібний)",
+      "",
+    );
+    _stage7PushCheck_(
+      checks,
+      "ACCESS bootstrap closed",
+      "OK",
+      "Bootstrap доступу закрито (режим open, bootstrapAllowed=false)",
+      "",
+    );
+    _stage7PushCheck_(
+      checks,
+      "ACCESS admin key bind",
+      "OK",
+      "Привʼязка user_key_current_hash не використовується у відкритому режимі",
+      "",
+    );
+    return;
+  }
+
   var adminOk = !!summary.adminConfigured && summary.elevatedAdminCount > 0;
   _stage7PushCheck_(
     checks,

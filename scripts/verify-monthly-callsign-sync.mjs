@@ -69,6 +69,7 @@ const sheetSchemas = readRepoFileByBasename(repoRoot, "SheetSchemas.gs", {
 const summaryData = readRepoFileByBasename(repoRoot, "Report_SummaryData.gs", {
   errorPrefix: "verify-monthly-callsign-sync",
 });
+
 assert.match(syncModule, /function syncMonthlyCallsignsFromPersonnel_/);
 assert.match(syncModule, /function findMonthlyCallsignColumn_/);
 assert.match(syncModule, /monthlyCallsignValueFromPersonnelRow_/);

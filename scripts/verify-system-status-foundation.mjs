@@ -14,7 +14,9 @@ const probesSource = read("diagnostics/SystemStatus.Probes.gs");
 const fingerprintSource = read("diagnostics/SystemStatus.Fingerprints.gs");
 const runtimeSource = read("diagnostics/SystemStatus.Runtime.gs");
 const personnelSource = read("personnel/PersonnelRepository.gs");
-const phoneSource = read("data/PhoneDictPayloadShims.gs");
+const phoneSource = read("sendpanel/Stage7PhoneDictPayloadShims.gs");
+const inventorySource = read("inventory/InventoryReconciliation.gs");
+const temporarySource = read("inventory/TemporaryPropertyRegister.gs");
 const triggerSource = read("operations/Triggers.gs");
 const accessTriggerSource = read("access/AccessSheetTriggers.gs");
 const vacationSyncSource = read("vacations/VacationMonthlySync.gs");
@@ -28,6 +30,8 @@ const expectedSectionIds = [
   "key_data",
   "current_month_journal",
   "vacation_conflicts",
+  "inventory_reconciliation",
+  "temporary_property",
   "managed_triggers",
   "launch_settings",
   "access_data_quality",
@@ -38,6 +42,7 @@ const expectedActionIds = [
   "clear_phone_cache",
   "run_diagnostics",
   "check_vacation_conflicts",
+  "open_inventory_reconciliation",
 ];
 
 assert.equal(contract.version, 1, "system-status contract version must be 1");
@@ -120,6 +125,16 @@ assert.match(
   extractFunction(phoneSource, "_stage7SummarizePhonesIndexConsistency_"),
   /_stage7PhoneMapAliasesForItem_\s*\(/,
   "phone consistency must use the canonical alias generator",
+);
+const inventoryReadOnly = extractFunction(inventorySource, "getReadOnlyStatus");
+assertReadOnly("inventory read-only helper", inventoryReadOnly);
+assert.doesNotMatch(inventoryReadOnly, /getDashboard\s*\(/);
+assert.doesNotMatch(inventoryReadOnly, /ensureIndexSheet_/);
+assert.doesNotMatch(inventoryReadOnly, /syncFiles\s*\(/);
+assert.doesNotMatch(inventoryReadOnly, /applyFormatting\s*\(/);
+assertReadOnly(
+  "temporary-property read-only helper",
+  extractFunction(temporarySource, "getReadOnlyStatus"),
 );
 assertReadOnly(
   "managed trigger definition reader",
@@ -250,7 +265,8 @@ for (const [filename, source] of [
   ["SystemStatus.Fingerprints.gs", fingerprintSource],
   ["SystemStatus.Runtime.gs", runtimeSource],
   ["PersonnelRepository.gs", personnelSource],
-  ["PhoneDictPayloadShims.gs", phoneSource],
+  ["Stage7PhoneDictPayloadShims.gs", phoneSource],
+  ["TemporaryPropertyRegister.gs", temporarySource],
   ["SystemStatusFoundationTests.gs", testsSource],
 ]) {
   vm.runInContext(source, context, { filename });
@@ -346,7 +362,7 @@ assert.equal(
   true,
   `GAS unit-style tests failed: ${JSON.stringify(testReport.checks)}`,
 );
-assert.equal(testReport.checks.length, 16, "expected SS-1C + SS-2B unit-style coverage");
+assert.equal(testReport.checks.length, 19, "expected SS-1C + SS-2B unit-style coverage");
 assert.ok(
   testReport.checks.some(
     (check) =>

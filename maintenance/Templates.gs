@@ -1,5 +1,5 @@
 /**
- * Templates.gs — template engine + TEMPLATES sheet access
+ * Templates.gs — template engine + TEMPLATES sheet access + WhatsApp link builder
  *
  * TEMPLATES sheet: A=KEY, B=TEXT, C=ENABLED(checkbox), D=TAGS HINT, E=NOTE
  */
@@ -136,8 +136,8 @@ function getTemplateText_(templateKey) {
 }
 
 /**
- * Render TEMPLATES text. External chat links are disabled — returns null.
- * Kept for vacation/birthday callers that still invoke the helper.
+ * Build WhatsApp Web link from TEMPLATES text.
+ * Returns link or null when template is disabled/empty or phone is missing.
  */
 function notifyWithTemplate_(templateKey, data, targetPhone) {
   templateKey = String(templateKey || "").trim();
@@ -167,7 +167,15 @@ function notifyWithTemplate_(templateKey, data, targetPhone) {
     return null;
   }
 
-  return null;
+  const safeMsg =
+    typeof trimToEncoded_ === "function" &&
+    typeof CONFIG === "object" &&
+    CONFIG &&
+    CONFIG.MAX_WA_TEXT
+      ? trimToEncoded_(message, CONFIG.MAX_WA_TEXT)
+      : message;
+
+  return buildWhatsAppWebLink_(digits, String(safeMsg));
 }
 
 /** Clear template cache (after TEMPLATES sheet edits) */
@@ -198,10 +206,14 @@ function testNotifyWithTemplate_() {
   console.log("KEY:", key);
   console.log("LINK:", link);
 
-  if (!link) {
-    console.log("✓ OK: external chat disabled");
+  if (
+    link &&
+    link.includes("web.whatsapp.com/send") &&
+    link.includes("text=")
+  ) {
+    console.log("✓ OK: WA link built");
   } else {
-    console.error("✕ FAIL: unexpected link");
+    console.error("✕ FAIL: WA link not built");
   }
 
   return link;
@@ -276,19 +288,3 @@ function stage7RenderTemplate_(templateKey, data, options) {
 function stage7PreviewTemplate_(templateKey, data, options) {
   return Stage7Templates_.preview(templateKey, data || {}, options || {});
 }
-
-/** Thin aliases after TemplateRegistry/Resolver file removal. */
-var TemplateRegistry_ = Object.freeze({
-  list: function () {
-    return Stage7Templates_.listKeys().map(function (key) {
-      return { key: key };
-    });
-  },
-});
-
-var TemplateResolver_ = Object.freeze({
-  resolve: function (key, data, options) {
-    var text = Stage7Templates_.render(key, data || {}, options || {});
-    return { key: key, text: text };
-  },
-});

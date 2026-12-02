@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { repoRoot } from './lib/load-contract.mjs';
+import './verify-inventory-reconciliation.mjs';
 
 const NESTED_INCLUDE_PATTERNS = ['!**/*.gs', '!**/*.html'];
 

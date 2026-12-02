@@ -354,16 +354,10 @@ var Stage7TestRunner = (function () {
 
   function buildRegisteredTasks_() {
     return []
-      .concat(
-        typeof stage7TestRunnerBuildMaintenanceTasks_ === "function"
-          ? stage7TestRunnerBuildMaintenanceTasks_(task_, optArg_)
-          : [],
-      )
-      .concat(
-        typeof stage7TestRunnerBuildAccessTasks_ === "function"
-          ? stage7TestRunnerBuildAccessTasks_(task_, optArg_)
-          : [],
-      );
+      .concat(stage7TestRunnerBuildSendPanelTasks_(task_, optArg_))
+      .concat(stage7TestRunnerBuildMaintenanceTasks_(task_, optArg_))
+      .concat(stage7TestRunnerBuildAccessTasks_(task_, optArg_))
+      .concat(stage7TestRunnerBuildSummariesTasks_(task_, optArg_));
   }
 
   function discoverProjectTestTasks_(knownFunctions) {
