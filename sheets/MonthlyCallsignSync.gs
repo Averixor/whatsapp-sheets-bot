@@ -89,9 +89,9 @@ function _monthlyResolveTargetSheet_(targetSheetOrName) {
         : ""),
   ).trim();
 
-  if (!/^(0[1-9]|1[0-2])(?:\.\d{2})?$/.test(name)) {
+  if (!isMonthSheetName_(name)) {
     throw new Error(
-      'Цільовий місячний аркуш має назву виду "01"…"12", отримано: "' +
+      'Цільовий місячний аркуш має назву на зразок "02.27" або "02". Отримано "' +
         name +
         '"',
     );
@@ -1138,7 +1138,7 @@ function _monthlyCallsignSyncModeFromOptions_(options) {
     return "all";
   }
   var monthSheet = String(opts.monthSheet || opts.month || "").trim();
-  if (/^\d{2}$/.test(monthSheet)) {
+  if (isMonthSheetName_(monthSheet)) {
     return "sheet";
   }
   return "current";
@@ -1169,9 +1169,12 @@ function syncAllMonthlyCallsignsFromPersonnel_() {
   var rowsWritten = 0;
   var warnings = [];
 
-  for (var month = 1; month <= 12; month++) {
-    var name = (month < 10 ? "0" : "") + month;
-    if (!ss.getSheetByName(name)) continue;
+  var monthNames = ss.getSheets().map(function (sheet) {
+    return sheet.getName();
+  }).filter(isMonthSheetName_).sort();
+
+  for (var i = 0; i < monthNames.length; i++) {
+    var name = monthNames[i];
     try {
       var result = syncMonthlyCallsignsFromPersonnel_(name);
       sheets.push(result);

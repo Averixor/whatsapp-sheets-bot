@@ -990,14 +990,17 @@ function loadSyncContext() {
 
   return {
     context,
-    use(monthSheet, personnelSheet, legacySheet) {
+    use(monthSheet, personnelSheet, ...otherSheets) {
       const sheetsByName = Object.create(null);
       sheetsByName[monthSheet.getName()] = monthSheet;
       sheetsByName[personnelSheet.getName()] = personnelSheet;
-      if (legacySheet) sheetsByName[legacySheet.getName()] = legacySheet;
+      for (const otherSheet of otherSheets) sheetsByName[otherSheet.getName()] = otherSheet;
       const ss = {
         getSheetByName(name) {
           return sheetsByName[name] || null;
+        },
+        getSheets() {
+          return Object.values(sheetsByName);
         },
       };
       monthSheet.parent = ss;
@@ -1054,6 +1057,31 @@ function assertRowTemplateCopied(sheet, row, sourceRow, lastDateCol) {
   oldPersonnel.setName("Персонал");
   runtime.use(month, oldPersonnel);
   assert.equal(runtime.context._personnelResolveSheetForMonthlySync_(), oldPersonnel);
+}
+
+{
+  const runtime = loadSyncContext();
+  const active = buildMonthSheet("compact", { name: "12.26" });
+  const legacy = buildMonthSheet("compact", { name: "02" });
+  const requested = buildMonthSheet("compact", { name: "02.27" });
+  const nextYear = buildMonthSheet("compact", { name: "02.28" });
+  const interrupted = buildMonthSheet("compact", { name: "02.27_НЕЗАВЕРШЕНО_140940" });
+  const personnel = buildPersonnel(32);
+  runtime.use(active, personnel, legacy, requested, nextYear, interrupted);
+
+  const touched = [];
+  runtime.context.syncMonthlyCallsignsFromPersonnel_ = (name) => {
+    touched.push(name);
+    return { ok: true, sheet: name, rowsWritten: 1 };
+  };
+  assert.equal(runtime.context.syncMonthlyCallsignsForPersonnelUpdate_({ monthSheet: "02.27" }).sheet, "02.27");
+  assert.deepEqual(touched.splice(0), ["02.27"]);
+  assert.equal(runtime.context.syncMonthlyCallsignsForPersonnelUpdate_({ month: "02" }).sheet, "02");
+  assert.deepEqual(touched.splice(0), ["02"]);
+  const result = runtime.context.syncMonthlyCallsignsForPersonnelUpdate_({ includeHistory: true });
+  assert.deepEqual(touched, ["02", "02.27", "02.28", "12.26"]);
+  assert.equal(result.sheetCount, 4);
+  assert.equal(result.rowsWritten, 4);
 }
 
 {
