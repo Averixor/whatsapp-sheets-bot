@@ -154,19 +154,39 @@ function _copyMonthSheetDataValidationsFromSource_(sourceSheet, targetSheet) {
 
   var validationsCopied = false;
   try {
-    var rows = Math.min(
-      Math.max(Number(sourceSheet.getLastRow()) || 0, 1),
-      Math.max(Number(targetSheet.getLastRow()) || 0, 1),
-    );
-    var cols = Math.min(
-      Math.max(Number(sourceSheet.getLastColumn()) || 0, 1),
-      Math.max(Number(targetSheet.getLastColumn()) || 0, 1),
-    );
-    if (rows > 0 && cols > 0) {
+    var sourceGrid = _monthlyCodeBoundsFromSheet_(sourceSheet);
+    var targetGrid = _monthlyCodeBoundsFromSheet_(targetSheet);
+    var sourceSummary = findMonthlySummaryBlockLocation_(sourceSheet);
+    var targetSummary = findMonthlySummaryBlockLocation_(targetSheet);
+    if (!sourceGrid || !targetGrid || !sourceSummary || !targetSummary) {
+      throw new Error("Не визначено межі графіка для правил перевірки даних");
+    }
+    var sourceRows = sourceSummary.startRow - sourceGrid.startRow;
+    if (_monthlySheetRowIsBlank_(sourceSheet, sourceSummary.startRow - 1)) sourceRows--;
+    var targetRows = targetSummary.startRow - 2 - targetGrid.startRow + 1;
+    var sourceCols = sourceGrid.endCol - sourceGrid.startCol + 1;
+    var targetCols = targetGrid.endCol - targetGrid.startCol + 1;
+    if (sourceRows > 0 && targetRows > 0 && sourceCols > 0 && targetCols > 0) {
+      // copyTo and row insert/delete already preserve validations outside the
+      // day grid. Re-copy only day rules, never overwrite the moved summary.
       var validations = sourceSheet
-        .getRange(1, 1, rows, cols)
+        .getRange(sourceGrid.startRow, sourceGrid.startCol, sourceRows, sourceCols)
         .getDataValidations();
-      targetSheet.getRange(1, 1, rows, cols).setDataValidations(validations);
+      var mapped = [];
+      for (var row = 0; row < targetRows; row++) {
+        var sourceRow = validations[Math.min(row, sourceRows - 1)];
+        var targetRow = [];
+        for (var col = 0; col < targetCols; col++) {
+          targetRow.push(sourceRow[Math.min(col, sourceCols - 1)]);
+        }
+        mapped.push(targetRow);
+      }
+      targetSheet.getRange(targetGrid.startRow, targetGrid.startCol, targetRows, targetCols)
+        .setDataValidations(mapped);
+      if (sourceCols > targetCols) {
+        targetSheet.getRange(targetGrid.startRow, targetGrid.startCol + targetCols,
+          targetRows, sourceCols - targetCols).clearDataValidations();
+      }
       validationsCopied = true;
     }
   } catch (_) {}
@@ -345,6 +365,13 @@ function createNextMonthSheet() {
     } catch (widthErr) {
       console.error(widthErr);
     }
+
+    _assertCreateNextMonthSyncSucceeded_({
+      sheet: newSheet,
+      intendedName: nextName,
+      callsignSync: callsignSync,
+      formulaSync: formulaSync,
+    });
 
     newSheet.activate();
     highlightActiveMonthTab_(nextName);

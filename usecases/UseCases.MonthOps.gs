@@ -221,6 +221,13 @@ function _stage7CreateNextMonthCore_(payload) {
     console.error(widthErr);
   }
 
+  _assertCreateNextMonthSyncSucceeded_({
+    sheet: newSheet,
+    intendedName: nextName,
+    callsignSync: callsignSync,
+    formulaSync: formulaSync,
+  });
+
   // Only after callsign + formula sync succeeded (assert above).
   if (payload.switchToNewMonth !== false) {
     setBotMonthSheetName_(nextName);

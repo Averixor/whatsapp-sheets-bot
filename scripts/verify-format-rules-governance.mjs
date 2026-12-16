@@ -695,6 +695,19 @@ assert.match(
   const expected = { ranges: [[2, 3, 37, 28], [2, 1, 3, 2]] };
   assert.deepEqual(applied, [expected, expected]);
 }
+{
+  const source = { lastRow: 34, lastColumn: 33, summaryStart: 40, capacityEnd: 38 };
+  const target = { lastRow: 34, lastColumn: 30, summaryStart: 36, capacityEnd: 34 };
+  const sheet = { getRange: (...args) => args };
+  const range = (row, col, height, width) => ({
+    getRow: () => row, getColumn: () => col,
+    getNumRows: () => height, getNumColumns: () => width,
+  });
+  const map = (r) => context._formatRulesMapRangeBetweenMonthlySheets_(sheet, r, source, target);
+  assert.deepEqual(Array.from(map(range(2, 3, 37, 31))), [2, 3, 33, 28]);
+  assert.deepEqual(Array.from(map(range(40, 2, 3, 1))), [36, 2, 3, 1]);
+  assert.equal(map(range(35, 3, 4, 31)), null, "removed slots must not format the summary");
+}
 assert.match(
   governanceSource,
   /function extendConditionalFormatRulesThroughRow_/,

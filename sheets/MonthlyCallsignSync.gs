@@ -129,59 +129,41 @@ function _personnelBuildMonthlyCallsignValues_(personnelSheet) {
     return { values: [], personnelRows: 0, startRow: startRow };
   }
 
-  // Inclusive: header + N people ⇒ lastRow = startRow + N - 1; numRows = N.
-  // Never use lastRow as numRows when startRow > 1 (that skips the final person).
-  var personnelRows = personnelLastRow - startRow + 1;
-  var callsignCol = colIndex.Callsign + 1;
-  var lastNameCol = colIndex.LastName + 1;
-  var hasFirstName =
-    colIndex.FirstName !== undefined && colIndex.FirstName >= 0;
-  var firstNameCol = hasFirstName ? colIndex.FirstName + 1 : 0;
-
-  var callsignValues = personnelSheet
-    .getRange(startRow, callsignCol, personnelRows, 1)
+  // getLastRow() includes computed/helper cells and unrelated columns.
+  // Keep positional vacancies inside the roster, but never turn a helper-only
+  // tail into schedule capacity. A named position is an explicit vacant slot.
+  var scannedRows = personnelLastRow - startRow + 1;
+  var roster = personnelSheet
+    .getRange(startRow, 1, scannedRows, lastCol)
     .getDisplayValues();
-  var lastNameValues = personnelSheet
-    .getRange(startRow, lastNameCol, personnelRows, 1)
-    .getDisplayValues();
-  var firstNameValues = hasFirstName
-    ? personnelSheet
-        .getRange(startRow, firstNameCol, personnelRows, 1)
-        .getDisplayValues()
-    : null;
+  if (!roster || roster.length !== scannedRows) {
+    throw new Error("Не вдалося прочитати всі рядки особового складу");
+  }
 
-  if (
-    !callsignValues ||
-    callsignValues.length < personnelRows ||
-    !lastNameValues ||
-    lastNameValues.length < personnelRows ||
-    (hasFirstName &&
-      (!firstNameValues || firstNameValues.length < personnelRows))
-  ) {
-    throw new Error(
-      "Не вдалося прочитати всі рядки особового складу для синхронізації позивних (" +
-        "очікувано " +
-        personnelRows +
-        ", прочитано " +
-        Math.min(
-          (callsignValues && callsignValues.length) || 0,
-          (lastNameValues && lastNameValues.length) || 0,
-          hasFirstName
-            ? (firstNameValues && firstNameValues.length) || 0
-            : personnelRows,
-        ) +
-        ")",
-    );
+  var slotKeys = ["Callsign", "LastName", "FirstName", "Patronymic", "FML", "Position"];
+  function cellText(row, key) {
+    var index = colIndex[key];
+    var text = index !== undefined && index >= 0
+      ? String(row[index] == null ? "" : row[index]).trim()
+      : "";
+    return /^[-–—]+$/.test(text) ? "" : text;
+  }
+  var personnelRows = roster.length;
+  while (personnelRows > 0) {
+    var tail = roster[personnelRows - 1] || [];
+    if (slotKeys.some(function (key) { return !!cellText(tail, key); })) break;
+    personnelRows--;
   }
 
   var values = [];
   for (var i = 0; i < personnelRows; i++) {
+    var row = roster[i] || [];
     values.push([
       monthlyCallsignValueFromPersonnelRow_(
-        callsignValues[i][0],
-        lastNameValues[i][0],
-        hasFirstName ? firstNameValues[i][0] : "",
-      ),
+        cellText(row, "Callsign"),
+        cellText(row, "LastName"),
+        cellText(row, "FirstName"),
+      ) || cellText(row, "FML"),
     ]);
   }
 
@@ -219,13 +201,13 @@ function _monthlyCodeBoundsFromSheet_(sheet) {
 }
 
 /**
- * Force schedule bounds to include capacityEndRow (after personnel expand).
+ * Force schedule bounds to match capacityEndRow (after personnel resize).
  * Detection can lag when marker columns are incomplete on brand-new rows.
  */
 function _monthlyBoundsWithEndRow_(bounds, endRow) {
   if (!bounds) return null;
-  var nextEnd = Math.max(Number(endRow) || 0, Number(bounds.endRow) || 0);
-  if (nextEnd <= (Number(bounds.endRow) || 0)) {
+  var nextEnd = Number(endRow) || Number(bounds.endRow) || 0;
+  if (nextEnd === (Number(bounds.endRow) || 0)) {
     return bounds;
   }
   var startCol = Number(bounds.startCol) || 1;
@@ -878,7 +860,7 @@ function _monthlyEnsurePersonnelCapacity_(monthSheet, requiredRows, options) {
   var requiredEndRow = startRow + Math.max(Number(requiredRows) || 0, 0) - 1;
   var rowsInserted = Math.max(requiredEndRow - capacityEndRow, 0);
   if (rowsInserted > 0) {
-    monthSheet.insertRowsBefore(summaryBlock.startRow, rowsInserted);
+    monthSheet.insertRowsBefore(summaryBlock.startRow - separatorRows, rowsInserted);
     capacityEndRow += rowsInserted;
     summaryBlock = findMonthlySummaryBlockLocation_(monthSheet);
     if (!summaryBlock || summaryBlock.startRow <= requiredEndRow) {
@@ -910,6 +892,20 @@ function _monthlyEnsurePersonnelCapacity_(monthSheet, requiredRows, options) {
       );
     }
     currentDataEndRow = Math.min(currentDataEndRow, capacityEndRow);
+  }
+
+  if (opts.allowShrink === true && !separatorRows) {
+    monthSheet.insertRowsBefore(summaryBlock.startRow, 1);
+    separatorRows = 1;
+    summaryBlock = findMonthlySummaryBlockLocation_(monthSheet);
+  }
+  if (
+    opts.allowShrink === true &&
+    (!summaryBlock || capacityEndRow !== requiredEndRow ||
+      summaryBlock.startRow !== requiredEndRow + 2 ||
+      !_monthlySheetRowIsBlank_(monthSheet, requiredEndRow + 1))
+  ) {
+    throw new Error("Межі графіка та формульного блоку зведення не узгоджені");
   }
 
   var formatStartRow = currentDataEndRow + 1;
@@ -945,6 +941,9 @@ function syncMonthlyCallsignsFromPersonnel_(targetSheetOrName, options) {
   var warnings = [];
 
   if (!values.length) {
+    if (opts.allowShrink === true) {
+      return { ok: false, message: "Не знайдено кадрових рядків для створення місяця" };
+    }
     return {
       ok: true,
       sheet: monthSheet.getName(),
@@ -1295,6 +1294,21 @@ function _assertCreateNextMonthSyncSucceeded_(opts) {
         formulaEnd +
         ")",
     );
+  }
+
+  if (capacityEnd > 0 && callsignSync && callsignSync.summaryStartRow &&
+      Number(callsignSync.summaryStartRow) !== capacityEnd + 2) {
+    problems.push("Між графіком і зведенням має бути один рядок");
+  }
+  if (capacityEnd > 0 && callsignSync && callsignSync.summaryStartRow && newSheet) {
+    var liveSummary = findMonthlySummaryBlockLocation_(newSheet);
+    if (!liveSummary || liveSummary.startRow !== capacityEnd + 2 ||
+        !_monthlySheetRowIsBlank_(newSheet, capacityEnd + 1)) {
+      problems.push("Фактична межа зведення не відповідає межі графіка");
+    }
+  }
+  if (capacityEnd > 0 && formulaEnd > capacityEnd) {
+    problems.push("Діапазон формул виходить за межі графіка");
   }
 
   if (!problems.length) {

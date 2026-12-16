@@ -774,18 +774,32 @@ function _formatRulesMapRangeBetweenMonthlySheets_(
   targetGrid,
 ) {
   var snapshot = _formatRulesRangeSnapshot_(sourceRange);
+  var firstRow = snapshot.row;
   var lastRow = snapshot.lastRow;
   var lastColumn = snapshot.lastColumn;
 
   if (sourceGrid && targetGrid) {
-    if (snapshot.lastRow === sourceGrid.lastRow) lastRow = targetGrid.lastRow;
+    if (sourceGrid.summaryStart && targetGrid.summaryStart) {
+      var shift = targetGrid.summaryStart - sourceGrid.summaryStart;
+      if (firstRow > sourceGrid.capacityEnd) firstRow += shift;
+      if (lastRow > sourceGrid.capacityEnd) lastRow += shift;
+      else if (lastRow === sourceGrid.lastRow || lastRow === sourceGrid.capacityEnd) {
+        lastRow = targetGrid.capacityEnd;
+      } else if (lastRow <= sourceGrid.capacityEnd) {
+        lastRow = Math.min(lastRow, targetGrid.capacityEnd);
+      }
+      if (firstRow > lastRow) return null;
+    } else if (snapshot.lastRow === sourceGrid.lastRow) {
+      lastRow = targetGrid.lastRow;
+    }
     if (snapshot.lastColumn === sourceGrid.lastColumn) lastColumn = targetGrid.lastColumn;
+    if (snapshot.column > lastColumn) return null;
   }
 
   return targetSheet.getRange(
-    snapshot.row,
+    firstRow,
     snapshot.column,
-    Math.max(lastRow - snapshot.row + 1, 1),
+    Math.max(lastRow - firstRow + 1, 1),
     Math.max(lastColumn - snapshot.column + 1, 1),
   );
 }
@@ -818,6 +832,20 @@ function replaceConditionalFormatRulesFromSheet_(sourceSheet, targetSheet) {
       targetGrid = _formatRulesRangeSnapshot_(
         targetSheet.getRange(getMonthlyCodeRangeA1ForSheet_(targetSheet)),
       );
+      if (typeof findMonthlySummaryBlockLocation_ === "function") {
+        var sourceSummary = findMonthlySummaryBlockLocation_(sourceSheet);
+        var targetSummary = findMonthlySummaryBlockLocation_(targetSheet);
+        if (sourceSummary && targetSummary) {
+          sourceGrid.summaryStart = sourceSummary.startRow;
+          targetGrid.summaryStart = targetSummary.startRow;
+          sourceGrid.capacityEnd = sourceSummary.startRow - 1;
+          if (typeof _monthlySheetRowIsBlank_ === "function" &&
+              _monthlySheetRowIsBlank_(sourceSheet, sourceSummary.startRow - 1)) {
+            sourceGrid.capacityEnd--;
+          }
+          targetGrid.capacityEnd = targetSummary.startRow - 2;
+        }
+      }
     } catch (_) {}
   }
   var copiedRules = sourceRules.map(function (rule) {
@@ -829,9 +857,9 @@ function replaceConditionalFormatRulesFromSheet_(sourceSheet, targetSheet) {
         sourceGrid,
         targetGrid,
       );
-    });
-    return rule.copy().setRanges(targetRanges).build();
-  });
+    }).filter(Boolean);
+    return targetRanges.length ? rule.copy().setRanges(targetRanges).build() : null;
+  }).filter(Boolean);
 
   var dedupedRules = _formatRulesDedupeRules_(targetSheet, copiedRules);
   targetSheet.setConditionalFormatRules(dedupedRules);

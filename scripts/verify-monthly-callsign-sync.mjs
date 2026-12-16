@@ -154,7 +154,7 @@ assert.doesNotMatch(
   "callsign-only write must not replace full-row remap when order changes",
 );
 assert.match(syncModule, /skippedWrite/);
-assert.match(syncModule, /insertRowsBefore\(summaryBlock\.startRow, rowsInserted\)/);
+assert.match(syncModule, /insertRowsBefore\(summaryBlock\.startRow - separatorRows, rowsInserted\)/);
 assert.match(syncModule, /SpreadsheetApp\.CopyPasteType\.PASTE_FORMAT/);
 assert.match(syncModule, /SpreadsheetApp\.CopyPasteType\.PASTE_DATA_VALIDATION/);
 assert.match(syncModule, /extendConditionalFormatRulesThroughRow_/);
@@ -616,6 +616,7 @@ class FakeSheet {
   displayAt(row, col) {
     const cell = this.cell(row, col);
     if (cell.value !== "" && cell.value != null) return String(cell.value);
+    if (cell.formula === '=IF(TRUE,"","")') return "";
     return cell.formula || cell.formulaR1C1 ? "0" : "";
   }
 
@@ -860,7 +861,7 @@ function buildMonthSheet(layout, options = {}) {
 }
 
 function buildPersonnel(lastRow, rowValues = {}) {
-  const sheet = new FakeSheet("PERSONNEL", Math.max(lastRow + 2, 80), 4);
+  const sheet = new FakeSheet("PERSONNEL", Math.max(lastRow + 2, 80), 5);
   sheet.cell(1, 1).value = "Callsign";
   sheet.cell(1, 2).value = "Last name";
   sheet.cell(1, 3).value = "First name";
@@ -932,6 +933,8 @@ function loadSyncContext() {
       Callsign: headers.findIndex((header) => ["Callsign", "Позивний"].includes(header)),
       LastName: headers.findIndex((header) => ["Last name", "Прізвище"].includes(header)),
       FirstName: headers.findIndex((header) => ["First name", "Ім’я"].includes(header)),
+      Position: headers.findIndex((header) => ["Position", "Посада"].includes(header)),
+      FML: headers.indexOf("FML"),
     }),
     resolvePersonnelDisplayCallsign_: monthlyCallsignValueFromPersonnelRow,
     _normCallsignKey_(callsign) {
@@ -1487,6 +1490,102 @@ function assertRowTemplateCopied(sheet, row, sourceRow, lastDateCol) {
   assert.match(monthRange.getName(), /^10_НЕЗАВЕРШЕНО_/);
 }
 
+{
+  // A computed/admin-only tail must not become four extra schedule rows.
+  // Preserve interior vacant slots and a real final staffed/established slot.
+  for (const layout of ["compact", "standard"]) {
+    for (const lastRow of [34, 30, 38, 60]) {
+      const runtime = loadSyncContext();
+      const month = buildMonthSheet(layout, { summaryStart: 36 });
+      const personnel = buildPersonnel(lastRow, {
+        12: { callsign: "", lastName: "", firstName: "" },
+      });
+      personnel.cell(1, 4).value = "Age";
+      for (let row = lastRow + 1; row <= lastRow + 4; row++) {
+        personnel.cell(row, 4).formula = '=IF(TRUE,"","")';
+      }
+      assert.equal(personnel.getLastRow(), lastRow + 4);
+      runtime.use(month, personnel);
+      const result = runtime.context.syncMonthlyCallsignsFromPersonnel_(month, {
+        allowShrink: true,
+      });
+      assert.equal(result.personnelRows, lastRow - 1);
+      assert.equal(result.capacityEndRow, lastRow);
+      assert.equal(result.summaryStartRow, lastRow + 2);
+      assert.equal(month.valueAt(lastRow + 2, 2), "За_штатом");
+      assert.equal(month.valueAt(lastRow + 1, 2), "");
+      assert.equal(month.valueAt(12, 2), "");
+      assert.equal(result.scheduleBounds.endRow, lastRow);
+      const again = runtime.context.syncMonthlyCallsignsFromPersonnel_(month, {
+        allowShrink: true,
+      });
+      assert.equal(again.rowsInserted + again.rowsDeleted, 0);
+    }
+  }
+}
+
+{
+  const runtime = loadSyncContext();
+  const month = buildMonthSheet("compact", { summaryStart: 40 });
+  const personnel = buildPersonnel(34);
+  personnel.cell(1, 4).value = "Position";
+  personnel.cell(35, 4).value = "Vacant slot";
+  personnel.cell(39, 4).formula = '=IF(TRUE,"","")';
+  runtime.use(month, personnel);
+  const result = runtime.context.syncMonthlyCallsignsFromPersonnel_(month, { allowShrink: true });
+  assert.equal(result.capacityEndRow, 35, "explicit vacant slot must survive");
+  assert.equal(result.summaryStartRow, 37);
+  assert.equal(result.scheduleBounds.endRow, 35);
+}
+{
+  const runtime = loadSyncContext();
+  const month = buildMonthSheet("compact", { summaryStart: 40 });
+  const personnel = buildPersonnel(34);
+  personnel.cell(1, 4).value = "Position";
+  personnel.cell(1, 5).value = "FML";
+  personnel.cell(35, 4).value = "Vacant slot";
+  personnel.cell(36, 5).value = "Full Name";
+  for (let row = 37; row <= 40; row++) personnel.cell(row, 4).value = "—";
+  runtime.use(month, personnel);
+  const result = runtime.context.syncMonthlyCallsignsFromPersonnel_(month, { allowShrink: true });
+  assert.equal(result.capacityEndRow, 36);
+  assert.equal(result.summaryStartRow, 38);
+  assert.equal(month.valueAt(35, 2), "");
+  assert.equal(month.valueAt(36, 2), "Full Name");
+  assert.equal(month.valueAt(37, 2), "");
+}
+{
+  const runtime = loadSyncContext();
+  const month = buildMonthSheet("compact", { summaryStart: 33 });
+  const personnel = buildPersonnel(32);
+  runtime.use(month, personnel);
+  const result = runtime.context.syncMonthlyCallsignsFromPersonnel_(month, { allowShrink: true });
+  assert.equal(result.summaryStartRow, 34, "missing separator must be inserted");
+  assert.equal(month.valueAt(33, 2), "");
+}
+{
+  // The validation restore must follow schedule geometry, not raw row offsets.
+  const calls = [];
+  const source = { getRange: (...args) => ({
+    getDataValidations: () => Array.from({length: args[2]}, (_, row) =>
+      Array.from({length: args[3]}, (_, col) => `r${row}c${col}`)),
+  }) };
+  const target = { getRange: (...args) => ({
+    clearDataValidations: () => calls.push({args, cleared: true}),
+    setDataValidations: values => calls.push({args, values}),
+  }) };
+  const runtime = vm.createContext({
+    _monthlyCodeBoundsFromSheet_: sheet => ({startRow: 2, startCol: 3, endRow: 34, endCol: sheet === source ? 33 : 30}),
+    findMonthlySummaryBlockLocation_: sheet => ({startRow: sheet === source ? 40 : 36}),
+    _monthlySheetRowIsBlank_: () => true,
+  });
+  vm.runInContext(legacyMonthOps, runtime);
+  assert.equal(runtime._copyMonthSheetDataValidationsFromSource_(source, target).ok, true);
+  assert.deepEqual(calls[0].args, [2, 3, 33, 28]);
+  assert.equal(calls[0].values.length, 33);
+  assert.equal(calls[0].values[32][27], "r32c27");
+  assert.deepEqual(calls[1], {args: [2, 31, 33, 3], cleared: true});
+}
 {
   // Fully empty trailing PERSONNEL slots are invisible to getLastRow().
   // Keep this regression visible: if empty slots must transfer, bounds cannot
