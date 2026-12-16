@@ -33,3 +33,35 @@ The audit reports tab names, calendar coverage, cross-sheet formula references, 
 ## Test and production boundaries
 
 Use the separate test workbook and the `wasb-rework` branch. Verify the Apps Script project binding against the test workbook before deploying. The working spreadsheet and the `main` branch require acceptance before cutover.
+
+## Staged dictionary migration and Ukrainian titles
+
+Keep the existing dictionary summary columns A:C in place. The read-only audit
+checks the join by code, label conflicts, target metadata conflicts, and row
+order. Never merge by row position unless code alignment has been verified.
+When the two source definitions agree, place the remaining dictionary metadata
+in D:E. Do not remove the old dictionary while legacy readers or triggers remain.
+The merged dictionary reader accepts the legacy summary title and the final
+Ukrainian title, and reads by headers instead of interpreting the order column
+as metadata.
+
+The audit also reports proposed header translations without moving columns.
+Unknown headers and existing model names remain unchanged. To prepare rename-only
+native request objects, supply metadata exported from the separate test book:
+
+```powershell
+python scripts/audit-workbook-migration.py <workbook.xlsx> --native-metadata <test-metadata.json> --test-id <test-id> --original-id <original-id>
+python scripts/audit-workbook-migration.py --self-test
+```
+
+Request generation does not modify any spreadsheet. It refuses conflicting
+titles, unresolved migration issues, and a target ID equal to the source ID.
+Keep generated reports and metadata outside Git. Review current native date
+headers and formula/validation references before executing any rename requests.
+Do not apply header translations until corresponding runtime aliases and
+formula parity are verified.
+
+The next cutover is gated on removing the remaining old month-name paths and
+legacy sheet bootstrap/self-heal dependencies, disabling obsolete triggers,
+replacing SUMMARY consumers, and confirming the full formula baseline in
+native Google Sheets. The old tabs have not been deleted by this stage.
