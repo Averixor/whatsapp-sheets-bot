@@ -633,7 +633,45 @@ function _buildDictMapFromValues_(values) {
   return map;
 }
 
+// The consolidated dictionary keeps the existing summary columns A:C intact.
+function _readConsolidatedDictMap_(spreadsheet) {
+  var configName = typeof CONFIG !== "undefined" && CONFIG.DICT_SUM_SHEET
+    ? CONFIG.DICT_SUM_SHEET : "DICT_SUM";
+  var sheet = spreadsheet.getSheetByName("Довідник") ||
+    spreadsheet.getSheetByName(configName);
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  var values = sheet.getDataRange().getDisplayValues();
+  var headers = (values[0] || []).map(_stage7ShimNormalizeHeader_);
+  var code = headers.indexOf("код");
+  if (code < 0) code = headers.indexOf("code");
+  var label = headers.indexOf("вид служби");
+  if (label < 0) label = headers.indexOf("type of service");
+  if (label < 0) label = headers.indexOf("назва");
+  var place = headers.indexOf("місце");
+  var task = headers.indexOf("завдання");
+  if ([code, label, place, task].some(function (index) { return index < 0; })) {
+    return null;
+  }
+  // Do not interpret the order column as a dictionary metadata field.
+  var canonical = [["Код", "Назва", "Місце", "Завдання"]];
+  var seen = Object.create(null);
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    var key = String(row[code] || "").trim();
+    if (!key) continue;
+    if (seen[key]) throw new Error("Довідник містить повторюваний код");
+    seen[key] = true;
+    canonical.push([key, row[label], row[place], row[task]]);
+  }
+  if (canonical.length === 1) return null;
+  return _buildDictMapFromValues_(canonical);
+}
+
 function loadDictMap_() {
+  // Read the merged sheet before legacy cache lookup. This also handles edits
+  // made directly in the dictionary without waiting for the old cache TTL.
+  var consolidated = _readConsolidatedDictMap_(getWasbSpreadsheet_());
+  if (consolidated !== null) return consolidated;
   var cacheKey =
     typeof cacheKeyDict_ === "function" ? cacheKeyDict_() : "DICT_MAP_V1";
   var ttl =
