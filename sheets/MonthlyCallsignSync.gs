@@ -57,7 +57,8 @@ function findMonthlyCallsignColumn_(sheet) {
 
 function _personnelResolveSheetForMonthlySync_() {
   var ss = getWasbSpreadsheet_();
-  var candidates = [];
+  // The localized personnel sheet is authoritative, even if a legacy tab remains.
+  var candidates = ["Особовий склад"];
   if (typeof CONFIG !== "undefined" && CONFIG && CONFIG.PERSONNEL_SHEET) {
     candidates.push(String(CONFIG.PERSONNEL_SHEET).trim());
   }
@@ -72,7 +73,7 @@ function _personnelResolveSheetForMonthlySync_() {
     if (sh) return sh;
   }
 
-  throw new Error("Не знайдено аркуш PERSONNEL / Персонал");
+  throw new Error("Не знайдено аркуш «Особовий склад» (PERSONNEL / Персонал)");
 }
 
 function _monthlyResolveTargetSheet_(targetSheetOrName) {
