@@ -461,10 +461,6 @@ function apiStage7MaterializeMonthJournal(payload) {
       : result || {};
 
   var ok = !!(report && report.ok !== false);
-  var names =
-    typeof monthJournalDerivedSheetNames_ === "function"
-      ? monthJournalDerivedSheetNames_(monthSheet)
-      : { journal: "JOURNAL", summary: "SUMMARY" };
 
   return _stage7BuildMaintenanceResponse_(
     ok,
@@ -483,7 +479,7 @@ function apiStage7MaterializeMonthJournal(payload) {
         ],
     {
       affectedSheets: ok
-        ? [names.journal, names.summary, monthSheet].filter(Boolean)
+        ? [report.journalSheet, monthSheet].filter(Boolean)
         : [monthSheet],
       monthSheet: monthSheet,
     },
@@ -675,9 +671,7 @@ function apiStage7MaterializeAllMonthJournals(payload) {
     processedCount: processedCount,
     failedCount: failedCount,
     journalRowsWritten: Number(result && result.journalRowsWritten) || 0,
-    summaryRowsWritten: Number(result && result.summaryRowsWritten) || 0,
     journalSheet: (result && result.journalSheet) || "JOURNAL",
-    summarySheet: (result && result.summarySheet) || "SUMMARY",
     results: slimResults,
     affectedSheets: Array.isArray(result && result.affectedSheets)
       ? result.affectedSheets

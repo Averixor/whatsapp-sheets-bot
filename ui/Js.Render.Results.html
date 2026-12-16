@@ -289,7 +289,7 @@
         "materializeComputedData",
         () =>
           MaintenanceApi.materializeComputedData({
-            monthSheet: /^\d{2}$/.test(targetMonth) ? targetMonth : "",
+            monthSheet: targetMonth,
           }),
       );
       if (!result?.success) {
@@ -521,15 +521,13 @@
         "materializeMonthJournal",
         () =>
           MaintenanceApi.materializeMonthJournal({
-            monthSheet: /^\d{2}$/.test(targetMonth) ? targetMonth : "",
+            monthSheet: targetMonth,
           }),
       );
 
       const payload = result?.data?.result || result?.data || result || {};
       const journalSheet = String(payload.journalSheet || "").trim();
-      const summarySheet = String(payload.summarySheet || "").trim();
       const journalRows = Number(payload.journalRowsWritten || 0);
-      const summaryRows = Number(payload.summaryRowsWritten || 0);
 
       if (result?.success) {
         showToast("Журнал активного місяця оновлено");
@@ -542,8 +540,7 @@
             <div class="result-value">
               <p>${escapeHtml(result.message || "Журнал активного місяця оновлено")}</p>
               <p style="font-size:0.85rem; margin-top:8px;">
-                ${escapeHtml(journalSheet)}: ${escapeHtml(String(journalRows))} записів<br>
-                ${escapeHtml(summarySheet)}: ${escapeHtml(String(summaryRows))} осіб
+                ${escapeHtml(journalSheet)}: ${escapeHtml(String(journalRows))} записів
               </p>
             </div>
           </div>

@@ -46,6 +46,18 @@ function _stage7CreateNextMonthCore_(payload) {
 
   const monthGrid = _setMonthDatesRow_(newSheet, targetMonth, targetYear);
   newSheet.getRange(monthGrid.clearRangeA1).clearContent();
+  if (requested) {
+    const notesColumn = findMonthlyNotesCol_(newSheet);
+    const matrix = detectMonthlyLayoutFromSheet_(newSheet).matrix;
+    if (notesColumn > matrix.endCol) {
+      newSheet.getRange(
+        matrix.startRow,
+        notesColumn,
+        matrix.endRow - matrix.startRow + 1,
+        1,
+      ).clearContent();
+    }
+  }
 
   try {
     if (!requested) applyGlobalSheetStandards_();
@@ -309,14 +321,9 @@ var UseCasesMonthOps_ = (function () {
         }
         var journalOk =
           !journalRequested || !!(journal && journal.ok !== false);
-        var journalNames =
-          journalRequested &&
-          typeof monthJournalDerivedSheetNames_ === "function"
-            ? monthJournalDerivedSheetNames_(input.month)
-            : null;
         var affectedSheets = [input.month];
-        if (journalRequested && journalOk && journalNames) {
-          affectedSheets.push(journalNames.journal, journalNames.summary);
+        if (journalRequested && journalOk && journal.journalSheet) {
+          affectedSheets.push(journal.journalSheet);
         }
         return {
           success: true,

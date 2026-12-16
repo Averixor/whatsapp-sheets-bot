@@ -57,12 +57,12 @@
     </style>
   </head>
 
-  <body>
+  <body class="<?= typeof localizedBook !== 'undefined' && localizedBook ? 'wasb-localized-book' : '' ?>">
     <div class="sidebar-container">
       <header class="header">
         <div class="header-content">
           <div class="logo-wrap">
-            <h1 class="logo header-logo" title="WhatsApp-Sheets-Bot">
+            <h1 class="logo header-logo" title="WASB">
               <span>WASB</span>
             </h1>
             <button
@@ -346,11 +346,11 @@
                   data-role-min="maintainer"
                   type="button"
                   onclick="SidebarApp.handleMenuAction('switchMonth')"
-                  title="Увага: перемикає бота на інший місяць для всіх"
-                  aria-label="Перемістити бота на інший місяць (небезпечна дія)"
+                  title="Вибрати місячний аркуш"
+                  aria-label="Вибрати місячний аркуш"
                 >
                   <span class="menu-icon" aria-hidden="true">🏃‍♂️‍➡️✈️</span>
-                  <span class="menu-text">Перемістити бота</span>
+                  <span class="menu-text">Вибрати місяць</span>
                 </button>
               </div>
             </section>

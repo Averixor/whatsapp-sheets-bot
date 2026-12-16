@@ -120,8 +120,7 @@ function getMonthSheetByDate_(date) {
     throw new Error("Не знайдено аркуш місяця " + periodKey);
   }
 
-  const period = parseMonthPeriod_(periodKey);
-  const sheet = period && findSheetForMonthPeriod_(ss, period);
+  const sheet = findMonthSheetByDate_(ss, parsed);
   if (!sheet) {
     throw new Error("Не знайдено аркуш місяця " + periodKey);
   }

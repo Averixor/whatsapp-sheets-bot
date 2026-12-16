@@ -94,6 +94,17 @@ assert.match(journal, /function _monthJournalReplaceMonthSlice_/);
     1,
   );
   assert.deepEqual(written, [existing[2], existing[1], updated]);
+
+  context.materializeMonthJournal_ = () => ({
+    ok: true, monthSheet: "01.27", journalSheet: "Журнал", rowsWritten: 7,
+  });
+  context.materializeMonthPersonSummary_ = () => {
+    throw new Error("Journal refresh must not rebuild the archived summary");
+  };
+  const refreshed = context.materializeMonthJournalBundle_("01.27");
+  assert.equal(refreshed.journalSheet, "Журнал");
+  assert.equal(refreshed.journalRowsWritten, 7);
+  assert.equal(Object.hasOwn(refreshed, "summarySheet"), false);
 }
 // SUMMARY merge/preserve: data rows via getValues (numeric counters); headers may use display.
 {

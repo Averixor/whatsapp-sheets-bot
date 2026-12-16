@@ -466,11 +466,12 @@ const VacationSidebarService_ = (function () {
   function openSchedule() {
     _assertWorkingAccess_("openVacationScheduleFromSidebar");
     const spreadsheet = _spreadsheet_();
-    const sheet = spreadsheet.getSheetByName(
+    const sheet = findWasbSheet_(
+      spreadsheet,
       VACATION_PLANNER_CONFIG.SHEETS.SCHEDULE,
     );
     if (!sheet) {
-      throw new Error("Аркуш VACATION_SCHEDULE не знайдено");
+      throw new Error("Аркуш «Графік відпусток» не знайдено");
     }
     spreadsheet.setActiveSheet(sheet);
     return { ok: true, sheetName: sheet.getName() };

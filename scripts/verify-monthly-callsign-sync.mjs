@@ -71,6 +71,48 @@ const summaryData = readRepoFileByBasename(repoRoot, "Report_SummaryData.gs", {
 });
 
 {
+  const tabs = new Map();
+  const touched = [];
+  const copied = {
+    setName(name) { tabs.set(name, this); return this; },
+    getRange(...args) { return { clearContent() { touched.push(args); } }; },
+  };
+  const template = { getName: () => "12.26", copyTo: () => copied };
+  tabs.set("12.26", template);
+  const spreadsheet = { getSheetByName: (name) => tabs.get(name) || null };
+  const context = vm.createContext({
+    getWasbSpreadsheet_: () => spreadsheet,
+    isMonthSheetName_: () => true,
+    _stage7Assert_: (condition, _context, _data, message) => { assert.ok(condition, message); },
+    findMonthlyNotesCol_: () => 34,
+    detectMonthlyLayoutFromSheet_: () => ({ matrix: { startRow: 2, endRow: 34, endCol: 31 } }),
+    syncMonthlyCallsignsFromPersonnel_: (sheet) => {
+      assert.equal(sheet, copied);
+      return { ok: true };
+    },
+    rewriteMonthlyScheduleFormulasToCodeRange_: () => ({ ok: true }),
+    _assertCreateNextMonthSyncSucceeded_: ({callsignSync, formulaSync}) => {
+      assert.equal(callsignSync.ok && formulaSync.ok, true);
+    },
+    replaceConditionalFormatRulesFromSheet_: () => ({ ok: true }),
+    setBotMonthSheetName_: (name) => assert.equal(name, "02.28"),
+  });
+  vm.runInContext(readRepoFileByBasename(repoRoot, "MonthSheets.gs") + "\n" + monthOps, context);
+  context._inferMonthYearFromSheet_ = () => ({ year: 2026, month: 12 });
+  context._setMonthDatesRow_ = (sheet, month, year) => {
+    assert.equal(sheet, copied);
+    assert.deepEqual([month, year], [2, 2028]);
+    return { clearRangeA1: "C2:AG34" };
+  };
+  context._copyMonthSheetDataValidationsFromSource_ = () => ({ok: true});
+  assert.equal(context._stage7CreateNextMonthCore_({period: "2028-02"}).createdMonth, "02.28");
+  assert.deepEqual(touched, [["C2:AG34"], [2, 34, 33, 1]]);
+  assert.throws(() => context._stage7CreateNextMonthCore_({period: "2028-02"}), /вже існує/);
+  assert.equal(tabs.get("12.26"), template);
+  assert.equal(touched.length, 2);
+}
+
+{
   const source = readRepoFileByBasename(repoRoot, "MonthSheets.gs");
   const legacy = {
     getRange: () => ({

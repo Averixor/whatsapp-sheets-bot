@@ -242,7 +242,7 @@ function getLogicalSheet_(name, required) {
     if (cached || required === false) return cached || null;
   }
   _noticeMainWorkbookRouting_();
-  var sheet = getWasbSpreadsheet_().getSheetByName(text);
+  var sheet = findWasbSheet_(getWasbSpreadsheet_(), text);
   _logicalSheetCache_[text] = sheet || null;
   if (!sheet && required !== false) {
     throw new Error('Аркуш "' + text + '" не знайдено в основній книзі');
@@ -256,7 +256,13 @@ function ensureLogicalSheet_(name) {
   var existing = getLogicalSheet_(text, false);
   if (existing) return existing;
   _noticeMainWorkbookRouting_();
-  var created = getWasbSpreadsheet_().insertSheet(text);
+  var ss = getWasbSpreadsheet_();
+  if (isWasbLocalizedWorkbook_(ss) &&
+      !Object.prototype.hasOwnProperty.call(WASB_RETAINED_TAB_NAMES_, text) &&
+      !isMonthSheetName_(text)) {
+    throw new Error("Цей аркуш не входить до структури робочої книги");
+  }
+  var created = ss.insertSheet(text);
   _logicalSheetCache_[text] = created;
   return created;
 }

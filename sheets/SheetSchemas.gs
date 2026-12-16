@@ -617,7 +617,7 @@ function _ssBuildMonthlySchema_() {
     title: "Monthly sheet",
     dynamicName: true,
     required: true,
-    sheetNamePattern: /^\d{2}$/,
+    sheetNamePattern: /^(0[1-9]|1[0-2])(?:\.\d{2})?$/,
     headerRow: dateRow,
     dateRow: dateRow,
     codeRangeA1: codeRangeA1,
@@ -1862,7 +1862,7 @@ var SheetSchemas_ = (function () {
       throw new Error("Не передано ключ схеми листа");
     }
 
-    if (/^\d{2}$/.test(key)) {
+    if (SHEET_SCHEMAS.monthly.sheetNamePattern.test(key)) {
       return getMonthlySheetSchema_(key);
     }
 

@@ -61,7 +61,24 @@ headers and formula/validation references before executing any rename requests.
 Do not apply header translations until corresponding runtime aliases and
 formula parity are verified.
 
-The next cutover is gated on removing the remaining old month-name paths and
-legacy sheet bootstrap/self-heal dependencies, disabling obsolete triggers,
-replacing SUMMARY consumers, and confirming the full formula baseline in
-native Google Sheets. The old tabs have not been deleted by this stage.
+## Test copy cutover
+
+The native rename preserves sheet IDs. After the rename, localize the known
+headers and update the matching header literals in formulas in the same batch.
+Only change header lookups that point to the translated source range. Keep cell
+coordinates, formulas outside those lookups, and validation rules in place.
+
+For parity, compare formulas, result values, and validation rules before and
+after the batch. When a formula recalculates from `TODAY()`, refresh the
+pre-migration baseline under the same date before comparing results.
+
+On the localized workbook, creating or selecting a month no longer uses the
+operation log. Journal refresh no longer writes to the archived summary.
+The legacy service-sheet initializer refuses to create extra tabs, and legacy
+scheduled jobs skip execution. These compatibility paths are still present in
+the source during the transition.
+
+Keep the archive candidates until the bound Apps Script can be exercised on
+the test copy. Verify creating a leap-year month, opening cards after edits,
+and updating a month without changing another period before removing the
+old tabs and the associated code.

@@ -177,12 +177,20 @@ function getBotMonthSheetName_() {
   const props = PropertiesService.getDocumentProperties();
   const p = props.getProperty(CONFIG.BOT_MONTH_PROP_KEY);
   const ss = getWasbSpreadsheet_();
-  const currentMonth = String(new Date().getMonth() + 1).padStart(2, "0");
-  const fallback = ss.getSheetByName(currentMonth)
-    ? currentMonth
-    : CONFIG.TARGET_SHEET;
-  const name = p && String(p).trim() ? String(p).trim() : fallback;
-  return ss.getSheetByName(name) ? name : fallback;
+  const name = String(p || "").trim();
+  if (isMonthSheetName_(name) && ss.getSheetByName(name)) return name;
+
+  const today = DateUtils_.parseUaDate(DateUtils_.todayStr());
+  const current = findMonthSheetByDate_(ss, today);
+  if (current) return current.getName();
+
+  const available = ss.getSheets().map(function (sheet) {
+    return sheet.getName();
+  }).filter(isMonthSheetName_);
+  const latest = available.sort(function (a, b) {
+    return (b.slice(3) + b.slice(0, 2)).localeCompare(a.slice(3) + a.slice(0, 2));
+  })[0];
+  return latest || CONFIG.TARGET_SHEET;
 }
 
 function setBotMonthSheetName_(name) {

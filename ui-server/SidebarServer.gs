@@ -7,9 +7,9 @@
  */
 
 function showSidebar() {
-  const html = HtmlService.createTemplateFromFile(resolveHtmlTemplateName_("Sidebar"))
-    .evaluate()
-    .setTitle("\u00A0\u00A0\u00A0WhatsApp-Sheets-Bot");
+  const template = HtmlService.createTemplateFromFile(resolveHtmlTemplateName_("Sidebar"));
+  template.localizedBook = isWasbLocalizedWorkbook_(getWasbSpreadsheet_());
+  const html = template.evaluate().setTitle("WASB");
   SpreadsheetApp.getUi().showSidebar(html);
 }
 

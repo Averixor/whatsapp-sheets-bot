@@ -399,7 +399,10 @@ function _personnelCanonicalHeaderKey_(rawHeader) {
     "id army plus": "ID",
     "армія+": "ID",
     "id v/s": "ID_VS",
+    "ідентифікатор військовослужбовця": "ID_VS",
+    "ідентифікатор армія+": "ID",
     cells: "Cells",
+    комірки: "Cells",
     fml: "FML",
     піб: "FML",
     pib: "FML",
@@ -421,10 +424,12 @@ function _personnelCanonicalHeaderKey_(rawHeader) {
     вік: "Age",
     days_until_birthday: "Days_until_birthday",
     "days until birthday": "Days_until_birthday",
+    "днів до дня народження": "Days_until_birthday",
     phone: "Phone",
     телефон: "Phone",
     email: "Email",
     "e-mail": "Email",
+    "електронна пошта": "Email",
     "2_phone": "2_Phone",
     "2 phone": "2_Phone",
     "phone 2": "2_Phone",
@@ -478,7 +483,7 @@ function _personnelSheetName_() {
 
 function _personnelGetSheet_(mustExist) {
   var ss = getWasbSpreadsheet_();
-  var sh = ss.getSheetByName(_personnelSheetName_());
+  var sh = findWasbSheet_(ss, _personnelSheetName_());
   if (!sh && mustExist) {
     throw new Error(
       'Аркуш "' +

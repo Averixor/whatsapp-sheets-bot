@@ -148,6 +148,7 @@ function onEdit(e) {
   const range = e.range;
   const sheet = range.getSheet();
   if (!sheet) return;
+  if (isWasbLocalizedWorkbook_(e.source || sheet.getParent())) return;
 
   const sheetName = sheet.getName();
 
@@ -222,6 +223,7 @@ function onEdit(e) {
 
 function onChange(e) {
   if (!e || !e.changeType) return;
+  if (e.source && isWasbLocalizedWorkbook_(e.source)) return;
   if (!_isRelevantChangeType_(e.changeType)) return;
 
   try {

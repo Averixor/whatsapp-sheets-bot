@@ -41,6 +41,35 @@ function getWasbOwnerEmailDiagnostics_() {
 
 var _wasbSpreadsheetCache_ = null;
 
+const WASB_RETAINED_TAB_NAMES_ = Object.freeze({
+  "Особовий склад": ["PERSONNEL"],
+  "Облік БпЛА": ["S/N_AIRCRAFT", "SN_AIRCRAFT"],
+  "Автотранспорт": ["CAR"],
+  "Графік відпусток": ["VACATION_SCHEDULE"],
+  "Довідник": ["DICT_SUM"],
+  "Озброєння": ["WEAPON"],
+  "Журнал": ["JOURNAL"],
+});
+
+function findWasbSheet_(spreadsheet, name) {
+  const title = String(name || "").trim();
+  if (!title) return null;
+  const retained = Object.keys(WASB_RETAINED_TAB_NAMES_).find(function (candidate) {
+    return title === candidate || WASB_RETAINED_TAB_NAMES_[candidate].indexOf(title) >= 0;
+  });
+  if (!retained) return spreadsheet.getSheetByName(title);
+  for (const candidate of [retained].concat(WASB_RETAINED_TAB_NAMES_[retained])) {
+    const sheet = spreadsheet.getSheetByName(candidate);
+    if (sheet) return sheet;
+  }
+  return null;
+}
+
+function isWasbLocalizedWorkbook_(spreadsheet) {
+  return !!spreadsheet.getSheetByName("Особовий склад") &&
+    !!spreadsheet.getSheetByName("Довідник");
+}
+
 function getWasbSpreadsheet_() {
   if (_wasbSpreadsheetCache_) return _wasbSpreadsheetCache_;
   var id = getWasbSpreadsheetId_();
@@ -73,7 +102,7 @@ const DataAccess_ = (function () {
     if (typeof getLogicalSheet_ === "function") {
       return getLogicalSheet_(name, required !== false);
     }
-    const sheet = getSpreadsheet().getSheetByName(name);
+    const sheet = findWasbSheet_(getSpreadsheet(), name);
     if (!sheet && required !== false) {
       throw new Error(`Аркуш "${name}" (${schemaKey}) не знайдено`);
     }
@@ -86,7 +115,7 @@ const DataAccess_ = (function () {
       return ensureLogicalSheet_(name);
     }
     const ss = getSpreadsheet();
-    let sheet = ss.getSheetByName(name);
+    let sheet = findWasbSheet_(ss, name);
     if (!sheet) sheet = ss.insertSheet(name);
     return sheet;
   }

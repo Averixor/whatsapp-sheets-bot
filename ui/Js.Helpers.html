@@ -1008,7 +1008,11 @@
         }
 
         case "vacations":
-          navigateTo("vacations", () => showVacationsModule());
+          if (document.body.classList.contains("wasb-localized-book")) {
+            await runServerMethod_("openVacationScheduleFromSidebar", [], "SidebarApp.vacations");
+          } else {
+            navigateTo("vacations", () => showVacationsModule());
+          }
           break;
 
         case "phoneDirectory":

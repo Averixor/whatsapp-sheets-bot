@@ -111,7 +111,7 @@ var UseCasesCalendar_ = (function () {
             return sheet.getName();
           })
           .filter(function (name) {
-            return /^\d{2}$/.test(name);
+            return isMonthSheetName_(name);
           })
           .sort();
         const current = getBotMonthSheetName_();

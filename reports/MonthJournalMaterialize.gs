@@ -471,7 +471,7 @@ function buildMonthJournalCompressedSummary_(dayEntries) {
 }
 
 function _monthJournalEnsureSheet_(ss, sheetName, headers) {
-  var sheet = ss.getSheetByName(sheetName);
+  var sheet = findWasbSheet_(ss, sheetName);
   if (!sheet) {
     sheet = ss.insertSheet(sheetName);
   }
@@ -644,7 +644,7 @@ function materializeMonthJournal_(monthSheetName) {
   return {
     ok: true,
     monthSheet: month,
-    journalSheet: names.journal,
+    journalSheet: sheet.getName(),
     rowsWritten: rowsWritten,
     journalRows: journalRows,
     dictSumOrderedCodes: collected.dictSumOrderedCodes || [],
@@ -851,54 +851,20 @@ function slimMonthJournalBundleResult_(result) {
     ok: result.ok !== false,
     monthSheet: result.monthSheet || "",
     journalSheet: result.journalSheet || MONTH_JOURNAL_SHEET_NAME_,
-    summarySheet: result.summarySheet || MONTH_JOURNAL_SUMMARY_SHEET_NAME_,
     journalRowsWritten:
       Number(result.journalRowsWritten) || Number(result.rowsWritten) || 0,
-    summaryRowsWritten: Number(result.summaryRowsWritten) || 0,
-    peopleCount: Number(result.peopleCount) || 0,
     reason: result.reason || "",
     message: result.message || "",
   };
 }
 
 function materializeMonthJournalBundle_(monthSheetName) {
-  var journalResult = materializeMonthJournal_(monthSheetName);
-  if (!journalResult || journalResult.ok === false) {
-    return slimMonthJournalBundleResult_(journalResult);
-  }
-
-  var summaryResult = materializeMonthPersonSummary_(
-    journalResult.journalRows || [],
-    monthSheetName,
-  );
-
-  if (!summaryResult || summaryResult.ok === false) {
-    return slimMonthJournalBundleResult_({
-      ok: false,
-      monthSheet: journalResult.monthSheet || monthSheetName,
-      journalSheet: journalResult.journalSheet || "",
-      journalRowsWritten: journalResult.rowsWritten || 0,
-      reason: (summaryResult && summaryResult.reason) || "summary_failed",
-      message:
-        (summaryResult && summaryResult.message) ||
-        "Не вдалося оновити підсумок по людях",
-    });
-  }
-
-  return slimMonthJournalBundleResult_({
-    ok: true,
-    monthSheet: journalResult.monthSheet,
-    journalSheet: journalResult.journalSheet,
-    summarySheet: summaryResult.summarySheet,
-    journalRowsWritten: journalResult.rowsWritten || 0,
-    summaryRowsWritten: summaryResult.rowsWritten || 0,
-    peopleCount: summaryResult.peopleCount || 0,
-  });
+  return slimMonthJournalBundleResult_(materializeMonthJournal_(monthSheetName));
 }
 
 /**
- * Bootstrap / maintenance: materialize JOURNAL + SUMMARY slices for existing
- * month tabs 01–12. Chunked via cursor / monthsPerCall so one GAS execution
+ * Materialize journal slices for existing month tabs.
+ * Chunked via cursor / monthsPerCall so one GAS execution
  * can finish a batch and the same public API is re-invoked until done.
  *
  * Options:
@@ -924,9 +890,10 @@ function materializeAllExistingMonthJournals_(options) {
   var batch = months.slice(cursor, end);
   var results = [];
   var journalRowsWritten = 0;
-  var summaryRowsWritten = 0;
   var names = monthJournalDerivedSheetNames_();
-  var affectedSheets = [names.journal, names.summary];
+  var journal = findWasbSheet_(getWasbSpreadsheet_(), names.journal);
+  var journalSheetName = journal ? journal.getName() : names.journal;
+  var affectedSheets = [];
 
   for (var i = 0; i < batch.length; i++) {
     var month = batch[i];
@@ -938,8 +905,8 @@ function materializeAllExistingMonthJournals_(options) {
       results.push(result);
       if (result.ok !== false) {
         journalRowsWritten += Number(result.journalRowsWritten) || 0;
-        summaryRowsWritten += Number(result.summaryRowsWritten) || 0;
-        affectedSheets.push(month);
+        journalSheetName = result.journalSheet || journalSheetName;
+        affectedSheets.push(journalSheetName, month);
       }
     } catch (err) {
       results.push(
@@ -972,9 +939,7 @@ function materializeAllExistingMonthJournals_(options) {
     processedCount: results.length,
     failedCount: failed.length,
     journalRowsWritten: journalRowsWritten,
-    summaryRowsWritten: summaryRowsWritten,
-    journalSheet: names.journal,
-    summarySheet: names.summary,
+    journalSheet: journalSheetName,
     results: results,
     affectedSheets: affectedSheets.filter(function (name, index, list) {
       return name && list.indexOf(name) === index;

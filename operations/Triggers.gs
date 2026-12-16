@@ -102,6 +102,9 @@ const Stage7Triggers_ = (function () {
   }
 
   function installManagedTriggers() {
+    if (isWasbLocalizedWorkbook_(getWasbSpreadsheet_())) {
+      throw new Error("Для цієї книги автоматичні завдання не встановлюються");
+    }
     const removed = cleanupManagedTriggers();
 
     ScriptApp.newTrigger("stage7JobDailyVacationsAndBirthdays")
@@ -287,6 +290,9 @@ const Stage7Triggers_ = (function () {
 
   function runJob(jobName, options) {
     const name = String(jobName || "").trim();
+    if (isWasbLocalizedWorkbook_(getWasbSpreadsheet_())) {
+      return { ok: true, skipped: true, jobName: name };
+    }
     const REGISTRY = _registry();
     const registryItem = Object.keys(REGISTRY)
       .map(function (key) {

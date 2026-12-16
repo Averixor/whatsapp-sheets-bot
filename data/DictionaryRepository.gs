@@ -84,7 +84,8 @@ const ReferenceSheetsRepository_ = (function () {
   function getSheet_(configKey, fallback) {
     const ss = getWasbSpreadsheet_();
     const name = getSheetName_(configKey, fallback);
-    return { ss: ss, name: name, sheet: ss.getSheetByName(name) };
+    const sheet = findWasbSheet_(ss, name);
+    return { ss: ss, name: sheet ? sheet.getName() : name, sheet: sheet };
   }
 
   function clean_(value) {

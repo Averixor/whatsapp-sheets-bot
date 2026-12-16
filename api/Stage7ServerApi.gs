@@ -609,6 +609,25 @@ function apiStage7SwitchBotToMonth(monthSheetName) {
     monthSheetName && typeof monthSheetName === "object"
       ? Object.assign({}, monthSheetName)
       : { month: monthSheetName || "" };
+  if (isWasbLocalizedWorkbook_(getWasbSpreadsheet_())) {
+    return withScriptLock_(function () {
+      const month = validateMonthSwitch_(payload.month || payload.monthSheetName || payload.sheetName);
+      const previousMonth = getBotMonthSheetName_();
+      setBotMonthSheetName_(month.month);
+      month.sheet.activate();
+      const journal = payload.refreshJournal === true
+        ? materializeMonthJournalBundle_(month.month)
+        : null;
+      const warnings = journal && !journal.ok ? [journal.message || "Не вдалося оновити журнал місяця"] : [];
+      return _stage7FastResponse_(
+        "switchBotToMonth",
+        "Активний місяць перемкнуто",
+        { month: month.month, previousMonth: previousMonth, journal: journal },
+        warnings,
+        { dryRun: false, affectedSheets: [month.month] },
+      );
+    });
+  }
   return Stage7UseCases_.switchBotToMonth(payload);
 }
 
@@ -824,6 +843,30 @@ function apiCheckVacationsAndBirthdays(dateOrOptions) {
 
 function apiStage7CreateNextMonth(options) {
   _stage7AssertRole_("maintainer", "create next month");
+  if (isWasbLocalizedWorkbook_(getWasbSpreadsheet_())) {
+    const input = options || {};
+    if (!parseMonthPeriod_(input.period)) {
+      throw new Error("Вкажіть рік і місяць, наприклад 2028-02");
+    }
+    return withScriptLock_(function () {
+      if (input.dryRun === true) {
+        return _stage7FastResponse_("createNextMonth", "Період перевірено", { period: input.period });
+      }
+      const result = _stage7CreateNextMonthCore_(input);
+      return _stage7FastResponse_(
+        "createNextMonth",
+        "Місяць створено",
+        {
+          sourceMonth: result.sourceMonth,
+          createdMonth: result.createdMonth,
+          period: result.period,
+          switched: result.switched,
+        },
+        [],
+        { dryRun: false, affectedSheets: [result.createdMonth] },
+      );
+    });
+  }
   return Stage7UseCases_.createNextMonth(options || {});
 }
 

@@ -15,23 +15,12 @@ function _personCardJsString_(value) {
 
 function _getSheetByDateStr_(dateStr) {
   const d = DateUtils_.parseUaDate(dateStr);
-  const ss = getWasbSpreadsheet_();
-  if (d) {
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const sh = ss.getSheetByName(mm);
-    if (sh) return sh;
-  }
-  return getBotSheet_();
+  return findMonthSheetByDate_(getWasbSpreadsheet_(), d) || getBotSheet_();
 }
 
 function _getPrevMonthSheetByDateStr_(dateStr) {
   const d = DateUtils_.parseUaDate(dateStr);
-  if (!d) return null;
-  const ss = getWasbSpreadsheet_();
-  const prev = new Date(d);
-  prev.setMonth(prev.getMonth() - 1);
-  const mm = String(prev.getMonth() + 1).padStart(2, "0");
-  return ss.getSheetByName(mm);
+  return findPreviousMonthSheetByDate_(getWasbSpreadsheet_(), d);
 }
 
 function _findRowByCallsign_(sheet, callsign) {

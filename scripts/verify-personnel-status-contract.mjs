@@ -40,6 +40,9 @@ const selfHealSource = readRepoFileByBasename(repoRoot, "SystemSheetsSelfHeal.gs
 });
 
 {
+  const { findWasbSheet_ } = vm.runInNewContext(
+    readRepoFileByBasename(repoRoot, "DataAccess.gs") + "\n({ findWasbSheet_ });",
+  );
   let values = [["Позивний", "Довільне поле"], ["Test", "<value>"]];
   const book = {
     getSheetByName: () => ({
@@ -50,6 +53,7 @@ const selfHealSource = readRepoFileByBasename(repoRoot, "SystemSheetsSelfHeal.gs
   };
   const context = vm.createContext({
     getWasbSpreadsheet_: () => book,
+    findWasbSheet_,
     _normCallsignKey_: (value) => String(value || "").trim().toUpperCase(),
   });
   vm.runInContext(source, context);

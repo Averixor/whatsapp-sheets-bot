@@ -17,6 +17,20 @@ function readGasByBasename(fileName) {
   });
 }
 
+{
+  const { findWasbSheet_, isWasbLocalizedWorkbook_ } = vm.runInNewContext(
+    readGasByBasename("DataAccess.gs") + "\n({ findWasbSheet_, isWasbLocalizedWorkbook_ });",
+  );
+  const tabs = new Map(["Особовий склад", "Довідник", "Автотранспорт", "CAR", "S/N_AIRCRAFT", "Журнал"]
+    .map((title) => [title, { title }]));
+  const book = { getSheetByName: (title) => tabs.get(title) || null };
+  assert.equal(isWasbLocalizedWorkbook_(book), true);
+  assert.equal(findWasbSheet_(book, "PERSONNEL").title, "Особовий склад");
+  assert.equal(findWasbSheet_(book, "CAR").title, "Автотранспорт");
+  assert.equal(findWasbSheet_(book, "SN_AIRCRAFT").title, "S/N_AIRCRAFT");
+  assert.equal(findWasbSheet_(book, "JOURNAL").title, "Журнал");
+}
+
 class FakeRange {
   constructor(sheet, row, col, numRows = 1, numCols = 1) {
     this.sheet = sheet;
@@ -45,6 +59,10 @@ class FakeSheet {
 
   getLastRow() {
     return this.rows.length - 1;
+  }
+
+  getName() {
+    return this.name;
   }
 
   getLastColumn() {
@@ -145,6 +163,9 @@ const fakePersonnelRepository = {
 };
 
 function loadRepository(spreadsheet) {
+  const { findWasbSheet_ } = vm.runInNewContext(
+    readGasByBasename("DataAccess.gs") + "\n({ findWasbSheet_ });",
+  );
   const context = vm.createContext({
     console,
     CONFIG: {
@@ -155,6 +176,7 @@ function loadRepository(spreadsheet) {
       SN_AIRCRAFT_SHEET: contract.repositories.aircraftSerials.sheetName,
     },
     getWasbSpreadsheet_: () => spreadsheet,
+    findWasbSheet_,
     normalizePhone_: normalizePhoneForTest,
     _normCallsignKey_: normalizeCallsignForTest,
     PersonnelRepository_: fakePersonnelRepository,

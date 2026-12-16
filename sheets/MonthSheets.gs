@@ -33,6 +33,19 @@ function findSheetForMonthPeriod_(spreadsheet, period) {
     : null;
 }
 
+function findMonthSheetByDate_(spreadsheet, date) {
+  if (!date) return null;
+  const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+  const period = parseMonthPeriod_(key);
+  return period ? findSheetForMonthPeriod_(spreadsheet, period) : null;
+}
+
+function findPreviousMonthSheetByDate_(spreadsheet, date) {
+  if (!date) return null;
+  const previous = new Date(date.getFullYear(), date.getMonth() - 1, 1, 12);
+  return findMonthSheetByDate_(spreadsheet, previous);
+}
+
 function _inferMonthYearFromSheet_(sheet) {
   const ref = sheet.getRange(getMonthlyCodeRangeA1ForSheet_(sheet));
   const row = Number(CONFIG.DATE_ROW) || 1;
