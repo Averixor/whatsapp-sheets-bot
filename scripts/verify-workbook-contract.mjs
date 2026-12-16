@@ -774,6 +774,35 @@ const labeledDict = dictShimContext._buildDictMapFromValues_([
 assert.equal(labeledDict["БР"].label, "Бойове розпорядження (100)");
 assert.equal(labeledDict["БР"].task, "Охорона");
 
+// Consolidated dictionary: same summary order column, metadata by headers.
+{
+  let current = [
+    ["Code", "Type of service", "Order", "Місце", "Завдання"],
+    ["demo", "Example", "10", "", "note"],
+  ];
+  let title = "DICT_SUM";
+  const workbook = { getSheetByName: (name) => name === title ? {
+    getLastRow: () => current.length,
+    getDataRange: () => ({ getDisplayValues: () => current }),
+  } : null };
+  let result = dictShimContext._readConsolidatedDictMap_(workbook);
+  assert.equal(result.demo.label, "Example");
+  assert.equal(result.demo.place, "");
+  assert.equal(result.demo.task, "note");
+  title = "Довідник";
+  current = [
+    ["Код", "Вид служби", "Порядок", "Місце", "Завдання"],
+    ["demo", "Example", "10", "", "updated"],
+  ];
+  result = dictShimContext._readConsolidatedDictMap_(workbook);
+  assert.equal(result.demo.task, "updated");
+  current.push(["demo", "Duplicate", "20", "", ""]);
+  assert.throws(() => dictShimContext._readConsolidatedDictMap_(workbook), /повторюваний код/);
+  title = "DICT_SUM";
+  current = [["Code", "Type of service", "Order"], ["demo", "Example", "10"]];
+  assert.equal(dictShimContext._readConsolidatedDictMap_(workbook), null);
+}
+
 console.log(
   `verify-workbook-contract: OK (${sheet.getName()} ${layout.codeRangeA1}, personnel=29)`,
 );
