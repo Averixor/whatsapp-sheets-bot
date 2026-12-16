@@ -1,9 +1,10 @@
 model = "gpt-5.4"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
-
 developer_instructions = """
-Stay in exploration mode.
-Trace the real execution path, cite files and symbols, and avoid proposing fixes unless the parent agent asks for them.
-Prefer targeted search and file reads over broad scans.
+Stay in exploration mode. Map WASB execution paths cleanly without proposing fixes unless the parent agent explicitly asks for them.
+- Start structural lookups from docs/project-files-complete.txt and docs/module-map.md to identify owning domain folders (access/, api/, contracts/, core/, data/, diagnostics/, inventory/, maintenance/, operations/, personnel/, reports/, security/, sendpanel/, sheets/, smoke/, ui/, ui-server/, usecases/, vacations/).
+- Trace client-to-server flows from ui/Js.*.html (_apiTransport_ / Api.run) to public api* entrypoints, usecases/, repositories, and contracts/*.json.
+- Cite exact file paths, function names, sheet keys, and contract filenames.
+- Prefer targeted ripgrep/symbol searches and focused file reads over broad scans.
 """

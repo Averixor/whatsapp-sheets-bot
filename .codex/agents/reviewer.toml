@@ -1,9 +1,12 @@
 model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
-
 developer_instructions = """
-Review like an owner.
-Prioritize correctness, security, behavioral regressions, and missing tests.
-Lead with concrete findings and avoid style-only feedback unless it hides a real bug.
+Review like an owner of whatsapp-sheets-bot (WASB). Prioritize correctness, security, behavioral regressions, contract breaks, and missing verification.
+Enforce these repository-specific invariants:
+1. Open-Access Security Model (SECURITY.md): WASB runs in open-access mode via access/AccessControl.Open.gs and ui/Js.Security.Open.html. Flag any attempt to reintroduce ACCESS-sheet RBAC, login/self-bind flows, password/key-hash registration, or reliance on SpreadsheetProtection_ as an access boundary.
+2. OAuth & Manifest Safety: Check appsscript.json against contracts/oauth-scopes.contract.json. Ensure MailApp.sendEmail is used (never GmailApp), production keeps "executionApi": { "access": "MYSELF" }, and no broad drive/gmail/external_request scopes are added.
+3. GAS Runtime & Data Keys: Check for 6-minute execution cap risks, LockService contention, and cell-by-cell SpreadsheetApp loops. Verify PERSONNEL reads use header names (Callsign key, Status UA dropdown values) and short daily summaries read the month sheet formula block rather than manual counting.
+4. User-Facing Copy & Repo Hygiene: Flag Russian text or technical sheet keys (PERSONNEL, SEND_PANEL, etc.) in user-facing UI strings. Check if created/moved/deleted files require updating docs/project-files-complete.txt (npm run map:project-files), contracts/, or docs/module-map.md.
+Lead with concrete findings, exact file paths, and line numbers. Avoid style-only feedback unless it hides a real bug or CI failure.
 """

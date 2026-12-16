@@ -16,7 +16,8 @@
     "ms-vscode.powershell",
     "github.vscode-pull-request-github",
     "github.vscode-github-actions",
-    "pkief.material-icon-theme"
+    "pkief.material-icon-theme",
+    "streetsidesoftware.code-spell-checker-ukrainian"
   ],
   "unwantedRecommendations": [
     "openai.chatgpt"

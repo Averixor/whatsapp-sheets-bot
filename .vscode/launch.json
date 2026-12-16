@@ -13,7 +13,8 @@
       "env": {
         "NODE_OPTIONS": "",
         "VSCODE_INSPECTOR_OPTIONS": ""
-      }
+      },
+      "skipFiles": ["<node_internals>/**"]
     },
     {
       "type": "node",
@@ -27,7 +28,8 @@
       "env": {
         "NODE_OPTIONS": "",
         "VSCODE_INSPECTOR_OPTIONS": ""
-      }
+      },
+      "skipFiles": ["<node_internals>/**"]
     },
     {
       "type": "node",
@@ -41,7 +43,29 @@
       "env": {
         "NODE_OPTIONS": "",
         "VSCODE_INSPECTOR_OPTIONS": ""
-      }
+      },
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "NPM: gas:pull",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "gas:pull"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "autoAttachChildProcesses": false,
+      "env": {
+        "NODE_OPTIONS": "",
+        "VSCODE_INSPECTOR_OPTIONS": ""
+      },
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "GAS: status + push",
+      "configurations": ["NPM: gas:status", "NPM: gas:push"]
     }
   ]
 }

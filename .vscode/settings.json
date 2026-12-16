@@ -4,6 +4,7 @@
   "html.validate.styles": false,
   "js/ts.validate.enabled": false,
   "files.associations": {
+    "*.gs": "javascript",
     "Js.*.html": "html",
     "Styles_*.html": "css"
   },
@@ -29,5 +30,21 @@
       "VSCODE_INSPECTOR_OPTIONS": ""
     }
   },
-  "markdown.validate.enabled": true
+  "markdown.validate.enabled": true,
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "editor.tabSize": 2,
+  "editor.detectIndentation": false,
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.git": true,
+    "**/dist": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.git/objects/**": true,
+    "**/dist/**": true
+  },
+  "npm.enableRunFromFolder": true
 }

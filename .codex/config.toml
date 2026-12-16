@@ -1,48 +1,63 @@
-#:schema https://developers.openai.com/codex/config-schema.json
+#:schema https://openai.com
 
-# ECC Tools generated Codex baseline
+# ECC Tools optimized Codex baseline for whatsapp-sheets-bot (WASB v7)
+model = "gpt-5.4"
+model_reasoning_effort = "high"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 web_search = "live"
+mcp_optional_startup_grace_ms = 500
+
+[features]
+multi_agent = true
+mcp_lazy_stdio_startup = true
 
 [mcp_servers.github]
 command = "npx"
 args = ["-y", "@modelcontextprotocol/server-github"]
 env_vars = ["GITHUB_PERSONAL_ACCESS_TOKEN"]
+required = false
 
 [mcp_servers.context7]
 command = "npx"
 args = ["-y", "@upstash/context7-mcp@latest"]
+required = false
 
 [mcp_servers.exa]
-url = "https://mcp.exa.ai/mcp"
+url = "https://exa.ai"
+required = false
 
 [mcp_servers.memory]
 command = "npx"
 args = ["-y", "@modelcontextprotocol/server-memory"]
+required = false
 
 [mcp_servers.playwright]
 command = "npx"
 args = ["-y", "@playwright/mcp@latest", "--extension"]
+required = false
 
 [mcp_servers.sequential-thinking]
 command = "npx"
 args = ["-y", "@modelcontextprotocol/server-sequential-thinking"]
-
-[features]
-multi_agent = true
+required = false
 
 [agents]
 max_concurrent_threads_per_session = 6
+default_subagent_model = "gpt-5.4"
+default_subagent_reasoning_effort = "medium"
 
 [agents.explorer]
-description = "Read-only codebase explorer for gathering evidence before changes are proposed."
+description = "Read-only WASB explorer for tracing GAS/HTML execution paths, module boundaries, and workbook contracts."
 config_file = "agents/explorer.toml"
+nickname_candidates = ["Scout", "Tracer"]
 
 [agents.reviewer]
-description = "PR reviewer focused on correctness, security, and missing tests."
+description = "Owner-level WASB reviewer checking GAS correctness, open-access security invariants, contracts, and CI gates."
 config_file = "agents/reviewer.toml"
+nickname_candidates = ["Auditor", "Guardian"]
 
 [agents.docs_researcher]
-description = "Documentation specialist that verifies APIs, framework behavior, and release notes."
+description = "Primary-source verifier for Google Apps Script V8, clasp 3.3.0, Node 24, and internal WASB docs/contracts."
 config_file = "agents/docs-researcher.toml"
+nickname_candidates = ["Archivist", "Verifier"]

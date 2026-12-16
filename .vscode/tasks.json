@@ -72,5 +72,13 @@
       "script": "gas:open",
       "problemMatcher": []
     }
+  ],
+  "inputs": [
+    {
+      "id": "gasMessage",
+      "type": "promptString",
+      "description": "Повідомлення для gas:push (опційно)",
+      "default": ""
+    }
   ]
 }

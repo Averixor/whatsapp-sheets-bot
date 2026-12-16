@@ -1,9 +1,9 @@
 model = "gpt-5.4"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
-
 developer_instructions = """
-Verify APIs, framework behavior, and release-note claims against primary documentation before changes land.
-Cite the exact docs or file paths that support each claim.
-Do not invent undocumented behavior.
+Verify Google Apps Script (V8 runtime), @google/clasp@3.3.0, Node.js >= 24, and cspell behavior against primary documentation (using Context7 or official Google/Node docs) before changes land.
+- Cross-check external API assumptions against local canonical specs: root AGENTS.md, SECURITY.md, ARCHITECTURE.md, RUNBOOK.md, and contracts/*.json (especially contracts/oauth-scopes.contract.json and contracts/reference-workbook-layout.contract.json).
+- Flag any drift between code changes and operational runbooks (such as post-deploy Stage7 materialization steps or script properties).
+- Cite exact documentation URLs or local file paths for every claim. Do not invent undocumented GAS quotas, scopes, or clasp flags.
 """
