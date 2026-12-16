@@ -205,7 +205,7 @@ assert.match(
   /findMonthlySummaryBlockLocation_\(sheet\)/,
   "reports must delegate to the shared monthly summary-block locator",
 );
-assert.match(syncModule, /Не знайдено аркуш PERSONNEL \/ Персонал/);
+assert.match(syncModule, /Не знайдено аркуш «Особовий склад» \(PERSONNEL \/ Персонал\)/);
 assert.match(
   syncModule,
   /Не знайдено колонку позивного \(callsign\) на аркуші особового складу/,
@@ -913,6 +913,7 @@ function loadSyncContext() {
     getPersonnelActiveRows_: () => {
       if (!spreadsheet) return [];
       const personnel =
+        spreadsheet.getSheetByName("Особовий склад") ||
         spreadsheet.getSheetByName("PERSONNEL") ||
         spreadsheet.getSheetByName("Персонал");
       if (!personnel) return [];
@@ -933,9 +934,9 @@ function loadSyncContext() {
       return active;
     },
     _personnelBuildHeaderColIndex_: (headers) => ({
-      Callsign: headers.indexOf("Callsign"),
-      LastName: headers.indexOf("Last name"),
-      FirstName: headers.indexOf("First name"),
+      Callsign: headers.findIndex((header) => ["Callsign", "Позивний"].includes(header)),
+      LastName: headers.findIndex((header) => ["Last name", "Прізвище"].includes(header)),
+      FirstName: headers.findIndex((header) => ["First name", "Ім’я"].includes(header)),
     }),
     resolvePersonnelDisplayCallsign_: monthlyCallsignValueFromPersonnelRow,
     _normCallsignKey_(callsign) {
@@ -989,11 +990,11 @@ function loadSyncContext() {
 
   return {
     context,
-    use(monthSheet, personnelSheet) {
+    use(monthSheet, personnelSheet, legacySheet) {
       const sheetsByName = Object.create(null);
       sheetsByName[monthSheet.getName()] = monthSheet;
-      sheetsByName.PERSONNEL = personnelSheet;
-      sheetsByName["Персонал"] = personnelSheet;
+      sheetsByName[personnelSheet.getName()] = personnelSheet;
+      if (legacySheet) sheetsByName[legacySheet.getName()] = legacySheet;
       const ss = {
         getSheetByName(name) {
           return sheetsByName[name] || null;
@@ -1022,6 +1023,37 @@ function assertRowTemplateCopied(sheet, row, sourceRow, lastDateCol) {
       sheet.cell(sourceRow, col).validation,
     );
   }
+}
+
+{
+  // Reproduce the localized workbook: no legacy personnel aliases exist.
+  const runtime = loadSyncContext();
+  const month = buildMonthSheet("compact", { name: "02.27" });
+  const personnel = buildPersonnel(32);
+  personnel.setName("Особовий склад");
+  personnel.cell(1, 1).value = "Позивний";
+  personnel.cell(1, 2).value = "Прізвище";
+  personnel.cell(1, 3).value = "Ім’я";
+  runtime.use(month, personnel);
+  assert.equal(runtime.context._personnelResolveSheetForMonthlySync_(), personnel);
+  const result = runtime.context.syncMonthlyCallsignsFromPersonnel_(month, {
+    allowShrink: true,
+    skipFormulaRewrite: true,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.personnelSheet, "Особовий склад");
+  assert.equal(month.valueAt(2, 2), "CALL_2");
+  assert.equal(month.valueAt(32, 2), "CALL_32");
+
+  // The retained Ukrainian sheet wins even if the old English tab remains.
+  runtime.use(month, personnel, buildPersonnel(32));
+  assert.equal(runtime.context._personnelResolveSheetForMonthlySync_(), personnel);
+
+  // Keep the legacy Ukrainian title compatible for older workbooks.
+  const oldPersonnel = buildPersonnel(32);
+  oldPersonnel.setName("Персонал");
+  runtime.use(month, oldPersonnel);
+  assert.equal(runtime.context._personnelResolveSheetForMonthlySync_(), oldPersonnel);
 }
 
 {
