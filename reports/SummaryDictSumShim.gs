@@ -19,7 +19,7 @@ function readDictSum_() {
       (typeof CONFIG !== "undefined" && CONFIG && CONFIG.DICT_SUM_SHEET) ||
       "DICT_SUM";
 
-    const sh = ss.getSheetByName(sheetName);
+    const sh = ss.getSheetByName("Довідник") || ss.getSheetByName(sheetName);
     if (!sh) return defaults;
 
     const values = sh.getDataRange().getDisplayValues();
@@ -38,6 +38,7 @@ function readDictSum_() {
         "full_name",
         "fullname",
         "вид_служби",
+        "type_of_service",
       ]),
       order: findDictSumColumn_(headers, [
         "order",
