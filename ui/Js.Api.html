@@ -389,7 +389,12 @@
     },
 
     async createNextMonth(options = {}) {
-      const response = await Api.run("apiStage7CreateNextMonth", options);
+      const response = await withPromiseTimeout_(
+        Api.run("apiStage7CreateNextMonth", options),
+        90000,
+        "Створення місяця",
+        "Сервер ще не підтвердив результат. Перевірте список аркушів перед повтором.",
+      );
       const result = unwrapStage4Result(response) || {};
       return {
         success: !!response?.success,

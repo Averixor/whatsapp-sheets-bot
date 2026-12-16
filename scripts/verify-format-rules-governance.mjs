@@ -662,6 +662,39 @@ assert.match(
   /function _formatRulesMapRangeBetweenMonthlySheets_/,
   "governance must remap monthly CF ranges onto the target schedule grid",
 );
+{
+  const range = (row, column, height, width) => ({
+    getRow: () => row,
+    getColumn: () => column,
+    getNumRows: () => height,
+    getNumColumns: () => width,
+  });
+  const rule = {
+    getRanges: () => [range(2, 3, 33, 31), range(2, 1, 3, 2)],
+    copy: () => ({ setRanges: (ranges) => ({ build: () => ({ ranges }) }) }),
+  };
+  const source = {
+    getName: () => "12.26",
+    getRange: () => range(2, 3, 33, 31),
+    getConditionalFormatRules: () => [rule, rule],
+  };
+  let applied;
+  const target = {
+    getName: () => "02.27",
+    getRange: (...args) => args.length === 1 ? range(2, 3, 37, 28) : args,
+    setConditionalFormatRules: (rules) => { applied = JSON.parse(JSON.stringify(rules)); },
+  };
+  const reads = [];
+  const isolated = vm.createContext({
+    getMonthlyCodeRangeA1ForSheet_: (sheet) => { reads.push(sheet.getName()); return "grid"; },
+  });
+  vm.runInContext(governanceSource, isolated);
+  isolated._formatRulesDedupeRules_ = (_sheet, rules) => rules;
+  isolated.replaceConditionalFormatRulesFromSheet_(source, target);
+  assert.deepEqual(reads, ["12.26", "02.27"]);
+  const expected = { ranges: [[2, 3, 37, 28], [2, 1, 3, 2]] };
+  assert.deepEqual(applied, [expected, expected]);
+}
 assert.match(
   governanceSource,
   /function extendConditionalFormatRulesThroughRow_/,

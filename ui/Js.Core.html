@@ -343,7 +343,7 @@
     return _apiTransport_(fnName, args, "gsRun-bridge");
   };
 
-  function withPromiseTimeout_(promise, ms, label) {
+  function withPromiseTimeout_(promise, ms, label, timeoutMessage) {
     var timeoutMs = Math.max(1000, Number(ms) || 15000);
     var name = String(label || "operation");
     var started = Date.now();
@@ -359,7 +359,7 @@
         settled = true;
         reject(
           new Error(
-            name + " не відповів за " + Math.round(timeoutMs / 1000) + " с",
+            timeoutMessage || name + " не відповів за " + Math.round(timeoutMs / 1000) + " с",
           ),
         );
       }, timeoutMs);

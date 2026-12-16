@@ -367,11 +367,6 @@ assert.match(
 );
 assert.match(
   formatGovernance,
-  /snapshot\.lastRow === Number\(sourceGrid\.getLastRow\(\)\)/,
-  "copied monthly rules must expand with the target personnel grid",
-);
-assert.match(
-  formatGovernance,
   /function extendConditionalFormatRulesThroughRow_/,
 );
 assert.doesNotMatch(

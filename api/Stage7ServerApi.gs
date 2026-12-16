@@ -863,7 +863,11 @@ function apiStage7CreateNextMonth(options) {
           switched: result.switched,
         },
         [],
-        { dryRun: false, affectedSheets: [result.createdMonth] },
+        {
+          dryRun: false,
+          affectedSheets: [result.createdMonth],
+          sync: result.switched ? { currentMonth: result.createdMonth } : null,
+        },
       );
     });
   }

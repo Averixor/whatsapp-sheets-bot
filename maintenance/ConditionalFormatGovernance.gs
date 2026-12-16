@@ -768,31 +768,19 @@ function copyConditionalFormatRulesFromSheet_(sourceSheet, targetSheet) {
 }
 
 function _formatRulesMapRangeBetweenMonthlySheets_(
-  sourceSheet,
   targetSheet,
   sourceRange,
+  sourceGrid,
+  targetGrid,
 ) {
   var snapshot = _formatRulesRangeSnapshot_(sourceRange);
   var lastRow = snapshot.lastRow;
   var lastColumn = snapshot.lastColumn;
 
-  try {
-    if (typeof getMonthlyCodeRangeA1ForSheet_ === "function") {
-      var sourceGrid = sourceSheet.getRange(
-        getMonthlyCodeRangeA1ForSheet_(sourceSheet),
-      );
-      var targetGrid = targetSheet.getRange(
-        getMonthlyCodeRangeA1ForSheet_(targetSheet),
-      );
-
-      if (snapshot.lastRow === Number(sourceGrid.getLastRow())) {
-        lastRow = Number(targetGrid.getLastRow()) || lastRow;
-      }
-      if (snapshot.lastColumn === Number(sourceGrid.getLastColumn())) {
-        lastColumn = Number(targetGrid.getLastColumn()) || lastColumn;
-      }
-    }
-  } catch (_) {}
+  if (sourceGrid && targetGrid) {
+    if (snapshot.lastRow === sourceGrid.lastRow) lastRow = targetGrid.lastRow;
+    if (snapshot.lastColumn === sourceGrid.lastColumn) lastColumn = targetGrid.lastColumn;
+  }
 
   return targetSheet.getRange(
     snapshot.row,
@@ -820,13 +808,26 @@ function replaceConditionalFormatRulesFromSheet_(sourceSheet, targetSheet) {
   }
 
   var sourceRules = sourceSheet.getConditionalFormatRules() || [];
+  var sourceGrid = null;
+  var targetGrid = null;
+  if (sourceRules.length && typeof getMonthlyCodeRangeA1ForSheet_ === "function") {
+    try {
+      sourceGrid = _formatRulesRangeSnapshot_(
+        sourceSheet.getRange(getMonthlyCodeRangeA1ForSheet_(sourceSheet)),
+      );
+      targetGrid = _formatRulesRangeSnapshot_(
+        targetSheet.getRange(getMonthlyCodeRangeA1ForSheet_(targetSheet)),
+      );
+    } catch (_) {}
+  }
   var copiedRules = sourceRules.map(function (rule) {
     var sourceRanges = _formatRulesSafeCall_(rule, "getRanges", []) || [];
     var targetRanges = sourceRanges.map(function (sourceRange) {
       return _formatRulesMapRangeBetweenMonthlySheets_(
-        sourceSheet,
         targetSheet,
         sourceRange,
+        sourceGrid,
+        targetGrid,
       );
     });
     return rule.copy().setRanges(targetRanges).build();

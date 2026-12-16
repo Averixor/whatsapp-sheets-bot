@@ -70,6 +70,11 @@ function main() {
     new vm.Script(source, { filename: 'wasb-sidebar-client.js' });
     assert.match(
       source,
+      /async createNextMonth\(options = \{\}\)\s*\{\s*const response = await withPromiseTimeout_\(\s*Api\.run\("apiStage7CreateNextMonth", options\),\s*90000,/,
+      'month creation must release the sidebar loader when the server does not answer',
+    );
+    assert.match(
+      source,
       /async function showMonthSwitcher\(\)[\s\S]{0,500}const data = await loadMonthsForSwitcherOnce_\(\)/,
       'month switcher must coalesce overlapping server refreshes',
     );
