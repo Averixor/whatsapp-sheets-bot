@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { loadContract, repoRoot } from "./lib/load-contract.mjs";
 import { readRepoFileByBasename } from "./lib/gas-files.mjs";
 
@@ -57,6 +58,43 @@ assert.match(journal, /function materializeAllExistingMonthJournals_/);
 assert.match(journal, /function listExistingMonthSheetNames_/);
 assert.match(journal, /function _monthJournalRemapSummaryRow_/);
 assert.match(journal, /function _monthJournalReplaceMonthSlice_/);
+
+{
+  const dateUtils = readRepoFileByBasename(repoRoot, "DateUtils.gs");
+  const context = vm.createContext({});
+  vm.runInContext(dateUtils + "\n" + journal, context);
+  assert.equal(context._monthJournalStoredPeriod_("01", "03.01.2027"), "2027-01");
+  assert.equal(context._monthJournalStoredPeriod_(1, "2028-01-03"), "2028-01");
+  assert.equal(context._monthJournalStoredPeriod_("2027-01", "03.01.2028"), "");
+  assert.equal(context._monthJournalStoredPeriod_("01", "03.01"), "");
+  assert.equal(context._monthJournalStoredPeriod_("02", "29.02.2027"), "");
+
+  const existing = [
+    [1, "03.01.2027", "previous"],
+    ["01", "03.01.2028", "other-year"],
+    ["01", "03.01", "needs-review"],
+  ];
+  let written;
+  const sheet = {
+    getLastRow: () => existing.length + 1,
+    getLastColumn: () => 3,
+    getRange(row) {
+      return {
+        getValues: () => existing,
+        clearContent() {},
+        setValues(values) {
+          if (row === 2) written = JSON.parse(JSON.stringify(values));
+        },
+      };
+    },
+  };
+  const updated = ["2027-01", "04.01.2027", "updated"];
+  assert.equal(
+    context._monthJournalReplaceMonthSlice_(sheet, ["Місяць", "Дата", "Позивний"], "2027-01", [updated]),
+    1,
+  );
+  assert.deepEqual(written, [existing[2], existing[1], updated]);
+}
 // SUMMARY merge/preserve: data rows via getValues (numeric counters); headers may use display.
 {
   const summaryFnMatch = journal.match(

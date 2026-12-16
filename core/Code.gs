@@ -211,10 +211,10 @@ function highlightActiveMonthTab_(activeName) {
   const sheets = ss.getSheets();
   sheets.forEach((s) => {
     const n = s.getName();
-    if (/^\d{2}$/.test(n)) s.setTabColor(null);
+    if (isMonthSheetName_(n)) s.setTabColor(null);
   });
   const active = ss.getSheetByName(activeName);
-  if (active && /^\d{2}$/.test(activeName))
+  if (active && isMonthSheetName_(activeName))
     active.setTabColor(CONFIG.ACTIVE_MONTH_TAB_COLOR);
 }
 

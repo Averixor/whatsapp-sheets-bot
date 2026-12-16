@@ -68,7 +68,7 @@ function normalizeDateOnly_(value) {
 }
 
 function isMonthSheetName_(name) {
-  return /^\d{2}$/.test(String(name || "").trim());
+  return /^(0[1-9]|1[0-2])(?:\.\d{2})?$/.test(String(name || "").trim());
 }
 
 function normalizeSummaryKey_(value) {
@@ -111,20 +111,19 @@ function getMonthSheetByDate_(date) {
     throw new Error("Некоректна дата зведення: " + (dateStr || String(date)));
   }
 
-  const monthSheetName = String(parsed.getMonth() + 1).padStart(2, "0");
-  if (!isMonthSheetName_(monthSheetName)) {
-    throw new Error("Не знайдено аркуш місяця " + monthSheetName);
-  }
+  const periodKey =
+    parsed.getFullYear() + "-" + String(parsed.getMonth() + 1).padStart(2, "0");
 
   const ss =
     typeof getWasbSpreadsheet_ === "function" ? getWasbSpreadsheet_() : null;
   if (!ss || typeof ss.getSheetByName !== "function") {
-    throw new Error("Не знайдено аркуш місяця " + monthSheetName);
+    throw new Error("Не знайдено аркуш місяця " + periodKey);
   }
 
-  const sheet = ss.getSheetByName(monthSheetName);
+  const period = parseMonthPeriod_(periodKey);
+  const sheet = period && findSheetForMonthPeriod_(ss, period);
   if (!sheet) {
-    throw new Error("Не знайдено аркуш місяця " + monthSheetName);
+    throw new Error("Не знайдено аркуш місяця " + periodKey);
   }
 
   return sheet;

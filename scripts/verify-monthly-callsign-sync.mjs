@@ -70,6 +70,35 @@ const summaryData = readRepoFileByBasename(repoRoot, "Report_SummaryData.gs", {
   errorPrefix: "verify-monthly-callsign-sync",
 });
 
+{
+  const source = readRepoFileByBasename(repoRoot, "MonthSheets.gs");
+  const legacy = {
+    getRange: () => ({
+      getValue: () => "01.02.2028",
+      getDisplayValue: () => "01.02.2028",
+    }),
+  };
+  const named = {};
+  const context = vm.createContext({
+    CONFIG: { DATE_ROW: 1 },
+    detectMonthlyLayoutFromSheet_: () => ({ matrix: { startCol: 3 } }),
+    DateUtils_: { parseDateAny: () => new Date(2028, 1, 1, 12) },
+  });
+  vm.runInContext(source, context);
+  const leap = context.parseMonthPeriod_("2028-02");
+  assert.equal(leap.days, 29);
+  assert.equal(leap.sheetName, "02.28");
+  assert.equal(context.parseMonthPeriod_("2027-02").days, 28);
+  assert.equal(context.parseMonthPeriod_("2027-04").days, 30);
+  assert.equal(context.parseMonthPeriod_("2026-12").days, 31);
+  assert.equal(context.parseMonthPeriod_("2027-01").sheetName, "01.27");
+  assert.equal(context.parseMonthPeriod_("2027-13"), null);
+  const spreadsheet = { getSheetByName: (name) => name === "02" ? legacy : null };
+  assert.equal(context.findSheetForMonthPeriod_(spreadsheet, leap), legacy);
+  assert.equal(context.findSheetForMonthPeriod_(spreadsheet, context.parseMonthPeriod_("2027-02")), null);
+  assert.equal(context.findSheetForMonthPeriod_({ getSheetByName: () => named }, leap), named);
+}
+
 assert.match(syncModule, /function syncMonthlyCallsignsFromPersonnel_/);
 assert.match(syncModule, /function findMonthlyCallsignColumn_/);
 assert.match(syncModule, /monthlyCallsignValueFromPersonnelRow_/);

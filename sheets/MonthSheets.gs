@@ -1,5 +1,38 @@
 /************ МІСЯЧНІ АРКУШІ ************/
 
+function parseMonthPeriod_(value) {
+  const key = String(value || "").trim();
+  const match = key.match(/^(20\d{2})-(0[1-9]|1[0-2])$/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  return {
+    key: key,
+    year: year,
+    month: month,
+    sheetName: match[2] + "." + match[1].slice(2),
+    days: new Date(year, month, 0).getDate(),
+  };
+}
+
+function findSheetForMonthPeriod_(spreadsheet, period) {
+  const named = spreadsheet.getSheetByName(period.sheetName);
+  if (named) return named;
+  const legacy = spreadsheet.getSheetByName(period.key.slice(5));
+  const layout = legacy && detectMonthlyLayoutFromSheet_(legacy);
+  if (!layout || !layout.matrix) return null;
+  const range = legacy.getRange(Number(CONFIG.DATE_ROW) || 1, layout.matrix.startCol);
+  const raw = range.getValue();
+  const display = range.getDisplayValue();
+  if (!(raw instanceof Date) && typeof raw !== "number" && !/\d{4}/.test(display)) {
+    return null;
+  }
+  const date = DateUtils_.parseDateAny(raw, display);
+  return date && date.getFullYear() === period.year && date.getMonth() + 1 === period.month
+    ? legacy
+    : null;
+}
+
 function _inferMonthYearFromSheet_(sheet) {
   const ref = sheet.getRange(getMonthlyCodeRangeA1ForSheet_(sheet));
   const row = Number(CONFIG.DATE_ROW) || 1;

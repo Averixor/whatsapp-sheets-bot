@@ -688,7 +688,6 @@
       <div class="person-card">
         <div class="person-card__header">
           <div class="person-card__callsign">${escapeHtml(data.callsign || "—")}</div>
-          <div class="person-card__rank">${escapeHtml(data.rank || "—")}</div>
         </div>
 
         <div class="person-card__meta">
@@ -697,37 +696,7 @@
             <div class="person-card__value">${escapeHtml(data.dateStr || "—")}</div>
           </div>
 
-          <div class="person-card__field">
-            <div class="person-card__label">ПІБ</div>
-            <div class="person-card__value">${escapeHtml(data.fml || "—")}</div>
-          </div>
-
-          <div class="person-card__field">
-            <div class="person-card__label">Посада</div>
-            <div class="person-card__value">${escapeHtml(data.position || "—")}</div>
-          </div>
-
-          <div class="person-card__field">
-            <div class="person-card__label">ОШС</div>
-            <div class="person-card__value">${escapeHtml(data.oshs || "—")}</div>
-          </div>
-
-          <div class="person-card__field">
-            <div class="person-card__label">Телефон</div>
-            <div class="person-card__value">${escapeHtml(data.phoneDisplay || "—")}</div>
-          </div>
-
-          <div class="person-card__field">
-            <div class="person-card__label">Посвідчення водія</div>
-            <div class="person-card__value">${escapeHtml(driversLicenseDisplay || "—")}</div>
-          </div>
-
-          <div class="person-card__field">
-            <div class="person-card__label">ДН</div>
-            <div class="person-card__value">${escapeHtml(data.birthday || "—")}</div>
-          </div>
-
-          <div class="person-card__field">
+          <div class="person-card__field" data-personnel-fields-end>
             <div class="person-card__label">Група</div>
             <div class="person-card__value">${escapeHtml(data.todayGroup || "—")}</div>
           </div>
@@ -755,6 +724,21 @@
         <div class="person-card__message" id="personCardMessage">${escapeHtml(data?.message ?? "")}</div>
       </div>
     `;
+
+    const fields = document.createDocumentFragment();
+    for (const field of Array.isArray(data.fields) ? data.fields : []) {
+      const entry = document.createElement("div");
+      entry.className = "person-card__field";
+      const label = document.createElement("div");
+      label.className = "person-card__label";
+      label.textContent = field.label;
+      const value = document.createElement("div");
+      value.className = "person-card__value";
+      value.textContent = field.value || "—";
+      entry.append(label, value);
+      fields.append(entry);
+    }
+    root.querySelector("[data-personnel-fields-end]")?.before(fields);
 
     if (looksLikeMessageTemplate_(data?.message)) {
       $id("personCardMessage")?.classList?.add(

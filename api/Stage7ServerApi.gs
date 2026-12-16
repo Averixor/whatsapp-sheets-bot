@@ -162,7 +162,7 @@ function apiStage7BootstrapSidebar() {
       return sheet.getName();
     })
     .filter(function (name) {
-      return /^\d{2}$/.test(name);
+      return isMonthSheetName_(name);
     })
     .sort();
   const current = getBotMonthSheetName_();
@@ -341,7 +341,7 @@ function apiStage7GetMonthsList() {
       return sheet.getName();
     })
     .filter(function (name) {
-      return /^\d{2}$/.test(name);
+      return isMonthSheetName_(name);
     })
     .sort();
   const current = getBotMonthSheetName_();
@@ -746,6 +746,7 @@ function apiOpenPersonCard(callsign, dateStr) {
     info.payload.callsign,
     info.payload.dateStr || info.payload.date,
   );
+  person.fields = readPersonnelCardFields_(info.payload.callsign);
   const warnings =
     person && person.phone ? [] : ["Для бійця не знайдено телефон"];
 

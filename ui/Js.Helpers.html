@@ -970,8 +970,22 @@
           break;
 
         case "createNextMonth": {
+          const period = await showPromptModal({
+            title: "Створити місяць",
+            message: "Виберіть рік і місяць",
+            inputType: "month",
+            confirmLabel: "Створити",
+          });
+          if (period == null) break;
+          if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(period)) {
+            await showAlertModal({
+              title: "Перевірте період",
+              message: "Вкажіть рік і місяць, наприклад 2028-02",
+            });
+            break;
+          }
           const result = await ActionDispatcher.run("createNextMonth", () =>
-            Stage7Api.createNextMonth({ switchToNewMonth: true }),
+            Stage7Api.createNextMonth({ period, switchToNewMonth: true }),
           );
           if (result?.success) {
             logToConsole(`✓ ${result.message}`, "success");

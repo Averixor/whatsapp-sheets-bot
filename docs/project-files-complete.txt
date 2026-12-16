@@ -1,8 +1,8 @@
 # WASB — повний список файлів репозиторію
 # Порядок: дерево каталогів (depth-first, алфавіт у кожній папці)
 # Виключено: .git/, node_modules/, локальні .clasp*.json (крім *.example.json)
-# Файлів: 290
-# Оновлено: 2026-12-01T20:53:12Z
+# Файлів: 292
+# Оновлено: 2026-12-16T11:23:54Z
 
 .
   .clasp.example.json
@@ -131,6 +131,7 @@ docs/
   format-rules-governance.md
   INTEGRATION_GUIDE.md
   inventory-reconciliation.md
+  migration-baseline.md
   module-map.md
   project-files-complete.txt
   README.md
@@ -194,6 +195,7 @@ scripts/
   audit-client-xss.mjs
   audit-envelope-compat.mjs
   audit-function-graph.mjs
+  audit-workbook-migration.py
   bootstrap-facade-snapshot.mjs
   ci-gas-sanity.mjs
   npm-script-shell.mjs

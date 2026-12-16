@@ -39,6 +39,36 @@ const selfHealSource = readRepoFileByBasename(repoRoot, "SystemSheetsSelfHeal.gs
   errorPrefix: "verify-personnel-status-contract",
 });
 
+{
+  let values = [["Позивний", "Довільне поле"], ["Test", "<value>"]];
+  const book = {
+    getSheetByName: () => ({
+      getLastColumn: () => values[0].length,
+      getLastRow: () => values.length,
+      getRange: () => ({ getDisplayValues: () => values }),
+    }),
+  };
+  const context = vm.createContext({
+    getWasbSpreadsheet_: () => book,
+    _normCallsignKey_: (value) => String(value || "").trim().toUpperCase(),
+  });
+  vm.runInContext(source, context);
+  const fields = () => JSON.parse(JSON.stringify(context.readPersonnelCardFields_("Test")));
+  assert.deepEqual(fields(), [
+    { label: "Позивний", value: "Test" },
+    { label: "Довільне поле", value: "<value>" },
+  ]);
+  values = [["Оновлена назва", "Позивний"], ["нове значення", "Test"]];
+  assert.deepEqual(fields(), [
+    { label: "Оновлена назва", value: "нове значення" },
+    { label: "Позивний", value: "Test" },
+  ]);
+  values = [["Позивний"], ["Test"]];
+  assert.deepEqual(fields(), [{ label: "Позивний", value: "Test" }]);
+  values.push(["TEST"]);
+  assert.throws(fields, /кілька записів/);
+}
+
 const IN_TRIP_UNICODE = contract.inTripStatusUnicode || "";
 const IN_TRIP_CANON = IN_TRIP_UNICODE ? JSON.parse(`"${IN_TRIP_UNICODE}"`) : "";
 

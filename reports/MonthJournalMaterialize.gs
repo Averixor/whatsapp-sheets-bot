@@ -46,7 +46,7 @@ var MONTH_JOURNAL_SUMMARY_BASE_HEADERS_ = [
  */
 function monthJournalDerivedSheetNames_(monthSheetName) {
   var month = String(monthSheetName || "").trim();
-  if (month && !/^\d{2}$/.test(month)) {
+  if (month && !isMonthSheetName_(month)) {
     throw new Error("Некоректна назва місячного аркуша: " + month);
   }
   return {
@@ -59,13 +59,13 @@ function monthJournalDerivedSheetNames_(monthSheetName) {
 function resolveMonthJournalSheetName_(payload) {
   var opts = payload && typeof payload === "object" ? payload : {};
   var explicit = String(opts.monthSheet || opts.month || "").trim();
-  if (/^\d{2}$/.test(explicit)) return explicit;
+  if (isMonthSheetName_(explicit)) return explicit;
 
   // Canonical "активний місяць" for the sidebar / normal update path.
   try {
     if (typeof getBotMonthSheetName_ === "function") {
       var botMonth = String(getBotMonthSheetName_() || "").trim();
-      if (/^\d{2}$/.test(botMonth)) {
+      if (isMonthSheetName_(botMonth)) {
         var ssBot = getWasbSpreadsheet_();
         if (ssBot && ssBot.getSheetByName(botMonth)) return botMonth;
       }
@@ -77,7 +77,7 @@ function resolveMonthJournalSheetName_(payload) {
     var ss = getWasbSpreadsheet_();
     var active = ss && ss.getActiveSheet ? ss.getActiveSheet() : null;
     var activeName = active ? String(active.getName() || "").trim() : "";
-    if (/^\d{2}$/.test(activeName) && ss.getSheetByName(activeName)) {
+    if (isMonthSheetName_(activeName) && ss.getSheetByName(activeName)) {
       return activeName;
     }
   } catch (_) {}
@@ -87,12 +87,9 @@ function resolveMonthJournalSheetName_(payload) {
 
 function listExistingMonthSheetNames_() {
   var ss = getWasbSpreadsheet_();
-  var names = [];
-  for (var month = 1; month <= 12; month++) {
-    var name = (month < 10 ? "0" : "") + month;
-    if (ss.getSheetByName(name)) names.push(name);
-  }
-  return names;
+  return ss.getSheets().map(function (sheet) {
+    return sheet.getName();
+  }).filter(isMonthSheetName_);
 }
 
 function _monthJournalHeaderNorm_(value) {
@@ -184,6 +181,37 @@ function _monthJournalDayNumberFromHeader_(rawValue, displayValue) {
   } catch (_) {}
 
   return 0;
+}
+
+function _monthJournalPeriodFromDate_(value) {
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    value = DateUtils_.formatUaDate(value);
+  } else if (typeof value === "number" && Number.isFinite(value)) {
+    const date = new Date((Math.floor(value) - 25569) * 86400000);
+    if (isNaN(date.getTime())) return "";
+    const iso = date.toISOString().slice(0, 10);
+    value = iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4);
+  }
+  const text = String(value || "").trim();
+  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const localized = iso ? iso[3] + "." + iso[2] + "." + iso[1] : text;
+  const date = DateUtils_.parseUaDate(localized);
+  if (!date) return "";
+  return String(date.getFullYear()) + "-" + String(date.getMonth() + 1).padStart(2, "0");
+}
+
+function _monthJournalStoredPeriod_(monthValue, dateValue) {
+  const period = _monthJournalPeriodFromDate_(dateValue);
+  const key = String(monthValue || "").trim();
+  const legacy = key.match(/^(0?[1-9]|1[0-2])(?:\.0+)?$/);
+  const namedPeriod = key.match(/^(0[1-9]|1[0-2])\.(\d{2})$/);
+  if (namedPeriod) {
+    return "20" + namedPeriod[2] + "-" + namedPeriod[1] === period ? period : "";
+  }
+  if (legacy) {
+    return period.slice(5) === legacy[1].padStart(2, "0") ? period : "";
+  }
+  return key === period ? period : "";
 }
 
 function _monthJournalBuildDictSumLookup_() {
@@ -282,7 +310,7 @@ function _monthJournalCollectRows_(monthSheet) {
   var numRows = matrix.endRow - matrix.startRow + 1;
   var numCols = matrix.endCol - matrix.startCol + 1;
   if (numRows < 1 || numCols < 1) {
-    return [];
+    return { rows: [], period: "" };
   }
 
   var dateRow = Number((typeof CONFIG !== "undefined" && CONFIG && CONFIG.DATE_ROW) || 1);
@@ -292,6 +320,7 @@ function _monthJournalCollectRows_(monthSheet) {
   var dateDisplay = monthSheet
     .getRange(dateRow, matrix.startCol, 1, numCols)
     .getDisplayValues()[0];
+  var period = _monthJournalStoredPeriod_(monthSheet.getName(), dateRaw[0]);
 
   var callsignCol =
     typeof getMonthlyCallsignColForSheet_ === "function"
@@ -349,7 +378,7 @@ function _monthJournalCollectRows_(monthSheet) {
       );
 
       rows.push({
-        month: monthSheetName,
+        month: period,
         date: _monthJournalFormatDateDisplay_(dateRaw[c], dateDisplay[c]),
         dayNumber: dayNumber,
         callsign: callsign,
@@ -380,6 +409,7 @@ function _monthJournalCollectRows_(monthSheet) {
 
   return {
     rows: rows,
+    period: period,
     dictSumOrderedCodes: dictSumLookup.orderedCodes,
   };
 }
@@ -497,11 +527,11 @@ function _monthJournalReplaceMonthSlice_(sheet, headers, monthKey, monthRows) {
   var lastCol = Math.max(Number(sheet.getLastColumn()) || 0, headerCount);
 
   if (lastRow > 1) {
-    var existing = sheet.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+    var existing = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
     for (var r = 0; r < existing.length; r++) {
       var row = existing[r] || [];
-      var rowMonth = String(row[monthCol] || "").trim();
-      if (rowMonth === month) continue;
+      var rowPeriod = _monthJournalStoredPeriod_(row[monthCol], row[1]);
+      if (rowPeriod && rowPeriod === month) continue;
 
       var padded = [];
       for (var c = 0; c < headerCount; c++) {
@@ -535,10 +565,9 @@ function _monthJournalReplaceMonthSlice_(sheet, headers, monthKey, monthRows) {
   // Ensure header width matches (summary DICT_SUM columns may grow).
   sheet.getRange(1, 1, 1, headerCount).setValues([headers]);
 
-  var clearLast = Math.max(Number(sheet.getLastRow()) || 0, 1);
-  var clearCols = Math.max(Number(sheet.getLastColumn()) || 0, headerCount);
-  if (clearLast > 1) {
-    sheet.getRange(2, 1, clearLast - 1, clearCols).clearContent();
+  // Replace the slice and blank any stale tail in one write.
+  while (merged.length < lastRow - 1) {
+    merged.push(new Array(headerCount).fill(""));
   }
 
   if (!merged.length) return incoming.length;
@@ -550,7 +579,7 @@ function _monthJournalReplaceMonthSlice_(sheet, headers, monthKey, monthRows) {
 function materializeMonthJournal_(monthSheetName) {
   var ss = getWasbSpreadsheet_();
   var month = String(monthSheetName || "").trim();
-  if (!/^\d{2}$/.test(month)) {
+  if (!isMonthSheetName_(month)) {
     return {
       ok: false,
       reason: "invalid_month_sheet",
@@ -572,13 +601,24 @@ function materializeMonthJournal_(monthSheetName) {
   }
 
   var collected = _monthJournalCollectRows_(monthSheet);
+  if (!collected.period || collected.rows.some(function (entry) {
+    return _monthJournalPeriodFromDate_(entry.date) !== collected.period;
+  })) {
+    return {
+      ok: false,
+      reason: "invalid_month_period",
+      message: "Перевірте дати в заголовках місячного аркуша",
+      rowsWritten: 0,
+      journalSheet: "",
+    };
+  }
   var journalRows = collected.rows || [];
   var names = monthJournalDerivedSheetNames_(month);
   var sheet = _monthJournalEnsureSheet_(ss, names.journal, MONTH_JOURNAL_HEADERS_);
 
   var values = journalRows.map(function (entry) {
     return [
-      entry.month || month,
+      collected.period,
       entry.date,
       entry.callsign,
       entry.fml,
@@ -597,7 +637,7 @@ function materializeMonthJournal_(monthSheetName) {
   var rowsWritten = _monthJournalReplaceMonthSlice_(
     sheet,
     MONTH_JOURNAL_HEADERS_,
-    month,
+    collected.period,
     values,
   );
 
@@ -639,7 +679,7 @@ function _monthJournalRemapSummaryRow_(oldHeaders, oldRow, newHeaders) {
 
 function materializeMonthPersonSummary_(journalRows, monthSheetName) {
   var month = String(monthSheetName || "").trim();
-  if (!/^\d{2}$/.test(month)) {
+  if (!isMonthSheetName_(month)) {
     return {
       ok: false,
       reason: "invalid_month_sheet",

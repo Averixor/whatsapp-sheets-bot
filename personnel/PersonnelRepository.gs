@@ -493,6 +493,35 @@ function _personnelGetSheet_(mustExist) {
   return sh || null;
 }
 
+function readPersonnelCardFields_(callsign) {
+  const sheet = _personnelGetSheet_(false);
+  if (!sheet) throw new Error("Не знайдено аркуш особового складу");
+  const width = sheet.getLastColumn();
+  const height = sheet.getLastRow();
+  if (!width || !height) throw new Error("Додайте заголовки на аркуші особового складу");
+  const [headers, ...rows] = sheet.getRange(1, 1, height, width).getDisplayValues();
+  const keys = headers.map(_personnelCanonicalHeaderKey_);
+  const callsignColumn = keys.indexOf("Callsign");
+  if (callsignColumn < 0) throw new Error("Додайте стовпець «Позивний» на аркуші особового складу");
+  const lastNameColumn = keys.indexOf("LastName");
+  const firstNameColumn = keys.indexOf("FirstName");
+  const requested = _normCallsignKey_(callsign);
+  if (!requested) return [];
+  const exact = rows.filter(row => _normCallsignKey_(row[callsignColumn]) === requested);
+  const matches = exact.length ? exact : rows.filter(row =>
+    !String(row[callsignColumn] || "").trim() &&
+    _normCallsignKey_(resolvePersonnelDisplayCallsign_(
+      "", row[lastNameColumn], row[firstNameColumn],
+    )) === requested
+  );
+  if (matches.length > 1) throw new Error("Знайдено кілька записів з однаковим позивним");
+  if (!matches.length) return [];
+  return headers.flatMap((header, index) => {
+    const label = String(header || "").trim();
+    return label ? [{ label: label, value: matches[0][index] }] : [];
+  });
+}
+
 function _personnelBuildHeaderColIndex_(headersRow) {
   var col = {};
   var headers = headersRow || [];

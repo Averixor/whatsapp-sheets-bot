@@ -3,37 +3,42 @@
  */
 
 function _stage7CreateNextMonthCore_(payload) {
+  payload = payload || {};
   const ss = getWasbSpreadsheet_();
-  const explicitSource =
-    payload && payload.sourceMonth
+  const requested = payload.period ? parseMonthPeriod_(payload.period) : null;
+  if (payload.period && !requested) {
+    throw new Error("Вкажіть рік і місяць, наприклад 2028-02");
+  }
+  const template = requested && findSheetForMonthPeriod_(ss, parseMonthPeriod_("2026-12"));
+  if (requested && !template) {
+    throw new Error("Аркуш-шаблон за грудень 2026 року не знайдено");
+  }
+  const src = template ||
+    (payload.sourceMonth
       ? validateMonthSwitch_(payload.sourceMonth).sheet
-      : getBotSheet_();
-  const src = explicitSource;
+      : getBotSheet_());
   const srcName = String(src.getName()).trim();
 
   _stage7Assert_(
-    /^\d{2}$/.test(srcName),
+    isMonthSheetName_(srcName),
     "_stage7CreateNextMonthCore_",
     { sheet: srcName },
     `Активний лист "${srcName}" не є місячним`,
   );
 
-  let nextNum = parseInt(srcName, 10) + 1;
-  if (nextNum > 12) nextNum = 1;
-  if (nextNum < 1) nextNum = 1;
-
-  const nextName = String(nextNum).padStart(2, "0");
+  const srcMY = _inferMonthYearFromSheet_(src);
+  const followingMonth = srcMY.month === 12 ? 1 : srcMY.month + 1;
+  const targetMonth = requested ? requested.month : followingMonth;
+  const targetYear = requested ? requested.year : srcMY.year + (followingMonth === 1 ? 1 : 0);
+  const nextName = requested ? requested.sheetName : String(targetMonth).padStart(2, "0");
   _stage7Assert_(
-    !ss.getSheetByName(nextName),
+    !(requested ? findSheetForMonthPeriod_(ss, requested) : ss.getSheetByName(nextName)),
     "_stage7CreateNextMonthCore_",
     { sourceMonth: srcName, nextMonth: nextName },
     `Лист "${nextName}" вже існує`,
   );
 
   const newSheet = src.copyTo(ss).setName(nextName);
-  const srcMY = _inferMonthYearFromSheet_(src);
-  const targetMonth = nextNum;
-  const targetYear = targetMonth < srcMY.month ? srcMY.year + 1 : srcMY.year;
   const sourceFormulaBounds =
     typeof _monthlyCodeBoundsFromSheet_ === "function"
       ? _monthlyCodeBoundsFromSheet_(src)
@@ -43,7 +48,7 @@ function _stage7CreateNextMonthCore_(payload) {
   newSheet.getRange(monthGrid.clearRangeA1).clearContent();
 
   try {
-    applyGlobalSheetStandards_();
+    if (!requested) applyGlobalSheetStandards_();
   } catch (_) {}
 
   var callsignSync = null;
@@ -148,7 +153,7 @@ function _stage7CreateNextMonthCore_(payload) {
 
   var vacationMonthlySync = null;
   try {
-    if (typeof syncVacationsWithMonthlySheet_ === "function") {
+    if (!requested && typeof syncVacationsWithMonthlySheet_ === "function") {
       vacationMonthlySync = syncVacationsWithMonthlySheet_({
         sheet: newSheet,
         source: "createMonthSheet",
@@ -191,8 +196,13 @@ function _stage7CreateNextMonthCore_(payload) {
     }
   } catch (_) {}
 
+  if (requested && !(dataValidationsSync && dataValidationsSync.ok)) {
+    _markIncompleteMonthSheet_(newSheet, nextName);
+    throw new Error("Не вдалося перенести правила перевірки даних");
+  }
+
   try {
-    if (typeof applyColumnWidthsStandardsToSheet_ === "function") {
+    if (!requested && typeof applyColumnWidthsStandardsToSheet_ === "function") {
       applyColumnWidthsStandardsToSheet_(newSheet);
     }
   } catch (widthErr) {
@@ -210,6 +220,7 @@ function _stage7CreateNextMonthCore_(payload) {
     sheet: newSheet,
     sourceMonth: srcName,
     createdMonth: nextName,
+    period: requested ? requested.key : "",
     switched: payload.switchToNewMonth !== false,
     vacationMonthlySync: vacationMonthlySync,
     formulaSync: formulaSync,

@@ -88,7 +88,7 @@ function _monthlyResolveTargetSheet_(targetSheetOrName) {
         : ""),
   ).trim();
 
-  if (!/^\d{2}$/.test(name)) {
+  if (!/^(0[1-9]|1[0-2])(?:\.\d{2})?$/.test(name)) {
     throw new Error(
       'Цільовий місячний аркуш має назву виду "01"…"12", отримано: "' +
         name +

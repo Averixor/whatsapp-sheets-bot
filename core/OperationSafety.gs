@@ -45,7 +45,12 @@ const Stage7ASafety_ = (function() {
       case 'sendPendingRows':
         return { limit: Number(input.limit || 0), dryRun: !!input.dryRun };
       case 'createNextMonth':
-        return { sourceMonth: String(input.sourceMonth || getBotMonthSheetName_() || ''), switchToNewMonth: input.switchToNewMonth !== false, dryRun: !!input.dryRun };
+        return {
+          period: String(input.period || '').trim(),
+          sourceMonth: input.period ? '' : String(input.sourceMonth || getBotMonthSheetName_() || ''),
+          switchToNewMonth: input.switchToNewMonth !== false,
+          dryRun: !!input.dryRun,
+        };
       case 'runReconciliation':
         return {
           mode: String(input.mode || 'check'),

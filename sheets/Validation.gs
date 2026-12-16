@@ -136,7 +136,7 @@ function validateSendOperation_(payload) {
 
 function validateMonthSwitch_(monthSheetName) {
   const month = String(monthSheetName || '').trim();
-  _stage7Assert_(/^\d{2}$/.test(month), 'validateMonthSwitch_', { month: month }, `Некоректна назва місяця "${month}"`);
+  _stage7Assert_(/^(0[1-9]|1[0-2])(?:\.\d{2})?$/.test(month), 'validateMonthSwitch_', { month: month }, `Некоректна назва місяця "${month}"`);
   const sh = getWasbSpreadsheet_().getSheetByName(month);
   _stage7Assert_(!!sh, 'validateMonthSwitch_', { month: month }, `Аркуш "${month}" не знайдено`);
   return {
