@@ -23,6 +23,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          # Snapshot checks need the merge base, including on detached PR checkouts.
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -40,6 +43,8 @@ jobs:
         run: echo 'script-shell=./scripts/npm-script-shell.mjs' >> .npmrc
 
       - name: Run full CI suite
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
         run: npm run ci
 
   preprod-checklist:

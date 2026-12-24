@@ -1,8 +1,8 @@
 # WASB — повний список файлів репозиторію
 # Порядок: дерево каталогів (depth-first, алфавіт у кожній папці)
 # Виключено: .git/, node_modules/, локальні .clasp*.json (крім *.example.json)
-# Файлів: 290
-# Оновлено: 2026-12-01T20:53:12Z
+# Файлів: 291
+# Оновлено: 2026-12-24T14:26:57Z
 
 .
   .clasp.example.json
@@ -18,6 +18,7 @@
   CONTRIBUTING.md
   cspell.json
   jsconfig.json
+  LICENSE
   package-lock.json
   package.json
   README.md

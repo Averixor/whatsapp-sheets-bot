@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { loadContract, repoRoot } from './lib/load-contract.mjs';
 import {
   evalAccessInvariants,
@@ -16,12 +16,12 @@ const SNAPSHOT_GLOB = 'scripts/snapshots/';
 const gitExec = {
   cwd: repoRoot,
   encoding: 'utf8',
-  shell: process.platform === 'win32' ? process.env.ComSpec || 'cmd.exe' : false,
+  stdio: 'pipe',
 };
 
 function gitAvailable() {
   try {
-    execSync('git rev-parse --git-dir', { ...gitExec, stdio: 'pipe' });
+    execFileSync('git', ['rev-parse', '--git-dir'], gitExec);
     return true;
   } catch {
     return false;
@@ -30,15 +30,16 @@ function gitAvailable() {
 
 function changedSnapshotFiles() {
   const base = process.env.CI_BASE_SHA || 'main';
+  const diff = (...args) => execFileSync(
+    'git', ['diff', '--name-only', ...args, '--', SNAPSHOT_GLOB], gitExec,
+  ).trim();
   try {
-    const out = execSync(`git diff --name-only ${base}...HEAD -- ${SNAPSHOT_GLOB}`, gitExec).trim();
-    if (!out) {
-      const unstaged = execSync(`git diff --name-only -- ${SNAPSHOT_GLOB}`, gitExec).trim();
-      return unstaged ? unstaged.split('\n').filter(Boolean) : [];
-    }
-    return out.split('\n').filter(Boolean);
-  } catch {
-    return [];
+    const out = diff(`${base}...HEAD`) || diff();
+    return out.split(/\r?\n/).filter(Boolean);
+  } catch (err) {
+    console.error(`verify-snapshot-governance: FAIL (cannot compare with ${base})`);
+    console.error(err.message);
+    process.exit(1);
   }
 }
 

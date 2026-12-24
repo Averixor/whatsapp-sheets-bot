@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { repoRoot } from './lib/load-contract.mjs';
 import './verify-inventory-reconciliation.mjs';
 
@@ -65,10 +66,12 @@ function main() {
     }
   }
 
-  const clasp = spawnSync('npx', ['clasp', 'status'], {
+  // In @google/clasp 3.3.0 the package entry point is also the CLI.
+  const claspCli = fileURLToPath(import.meta.resolve('@google/clasp'));
+  const clasp = spawnSync(process.execPath, [claspCli, 'status'], {
     cwd: repoRoot,
     encoding: 'utf8',
-    shell: process.platform === 'win32',
+    shell: false,
   });
   const statusOutput = `${clasp.stdout || ''}\n${clasp.stderr || ''}`;
   if (clasp.status === 0) {

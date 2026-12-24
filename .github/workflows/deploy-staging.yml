@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Report deployment commit
         run: |
@@ -48,6 +50,8 @@ jobs:
         run: npm ci
 
       - name: Run full CI
+        env:
+          CI_BASE_SHA: origin/main
         run: npm run ci
 
       - name: Configure staging clasp
